@@ -32,6 +32,7 @@ import { BottomLine, GapsBlock, NextMove } from "./chat/AnswerBlocks";
 import { certaintyOf, parseAnswerFormat, unconfirmedCitations } from "@/lib/answerFormat";
 import { SourcePopup } from "./chat/SourcePopup";
 import { CasePanel } from "./chat/CasePanel";
+import { PlanActions } from "./chat/PlanActions";
 import { WorkTrace, type TraceRow } from "./chat/WorkTrace";
 import { ClarifyCard } from "./chat/ClarifyCard";
 import KnowledgePicker from "./knowledge/KnowledgePicker";
@@ -1143,7 +1144,11 @@ export const MessageRow = memo(function MessageRow({
         )}
 
         {matchedArtifactId ? (
-          <ArtifactCard artifactId={matchedArtifactId} />
+          <>
+            <ArtifactCard artifactId={matchedArtifactId} />
+            {/* A plan's to-dos and prompt suggestions sit here, in the chat, not inside the plan panel. */}
+            <PlanActions artifactId={matchedArtifactId} />
+          </>
         ) : detectedDoc ? (
           <DetectedDocCard message={m} content={visibleText} vakil={vakil} detected={detectedDoc} />
         ) : null}
