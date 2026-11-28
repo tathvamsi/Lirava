@@ -220,7 +220,7 @@ export async function loginBackend(
 }
 
 export async function registerBackend(
-  input: { name: string; email: string; password: string; inviteCode?: string },
+  input: { name: string; email: string; password: string; inviteCode?: string; privacyAccepted: true; consentVersion: string },
   headers?: Record<string, string>,
 ): Promise<AuthResponse> {
   return backendFetch<AuthResponse>("/api/auth/register", {

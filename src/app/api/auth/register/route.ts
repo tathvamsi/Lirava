@@ -15,7 +15,7 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  let body: { name?: unknown; email?: unknown; password?: unknown; inviteCode?: unknown };
+  let body: { name?: unknown; email?: unknown; password?: unknown; inviteCode?: unknown; privacyAccepted?: unknown; consentVersion?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -27,6 +27,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     email: typeof body.email === "string" ? body.email.trim().toLowerCase() : body.email,
     password: body.password,
     inviteCode: typeof body.inviteCode === "string" ? body.inviteCode : "",
+    privacyAccepted: body.privacyAccepted,
+    consentVersion: body.consentVersion,
   });
   if (!parsed.success) {
     return NextResponse.json(
@@ -35,7 +37,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const { name, email, password, inviteCode } = parsed.data;
+  const { name, email, password, inviteCode, privacyAccepted, consentVersion } = parsed.data;
 
   // Quick check here for a friendly message; the backend enforces the same rules and is the authority.
   const gateError = checkSignupAccess(email, inviteCode);
@@ -46,7 +48,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
     const authRes = await registerBackend(
-      { name, email, password, inviteCode },
+      { name, email, password, inviteCode, privacyAccepted, consentVersion },
       clientIp ? { "x-forwarded-for": clientIp } : undefined,
     );
 

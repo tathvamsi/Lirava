@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 
 const emailSchema = z.email({ error: "Please enter a valid email." });
 
@@ -15,6 +16,8 @@ export const signupSchema = z.object({
     .regex(/[A-Za-z]/, { error: "Password must contain at least one letter." })
     .regex(/[0-9]/, { error: "Password must contain at least one number." }),
   inviteCode: z.string().trim().max(128).optional().default(""),
+  privacyAccepted: z.literal(true, { error: "Please accept the privacy notice to create an account." }),
+  consentVersion: z.literal(PRIVACY_NOTICE_VERSION),
 });
 
 export const loginSchema = z.object({

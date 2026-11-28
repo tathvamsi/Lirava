@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, NotebookPen, ChevronRight, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Globe, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
@@ -9,7 +9,7 @@ import { backfillConversationTitles, setConversationFlags, deleteConversation, d
 import { LogoutButton } from "@/components/auth/logout-button";
 import { deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
 import { openSettings } from "@/lib/settings-modal";
-import { setSidebarCollapsed, setSidebarOpen, toggleSidebar, useSidebarCollapsed, useSidebarOpen } from "@/lib/ui";
+import { SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, setSidebarCollapsed, setSidebarOpen, setSidebarWidth, toggleSidebar, useSidebarCollapsed, useSidebarOpen, useSidebarWidth } from "@/lib/ui";
 import { timeAgo } from "@/lib/status";
 import { groupByTime } from "@/lib/time-groups";
 import { stripThinkingBlocks } from "@/lib/strip-thinking";
@@ -73,8 +73,33 @@ export default function Sidebar() {
   const [matters, setMatters] = useState<Matter[]>([]);
   const [expandedMatterIds, setExpandedMatterIds] = useState<string[]>([]);
   const [movingId, setMovingId] = useState<string | null>(null);
+  const sidebarWidth = useSidebarWidth();
+  const [resizing, setResizing] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const profileRef = useRef<HTMLDivElement | null>(null);
+
+  const updateSidebarWidth = (value: number) => setSidebarWidth(value);
+
+  const resizeFromPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizing || collapsed) return;
+    updateSidebarWidth(event.clientX);
+  };
+
+  const resizeFromKeyboard = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      updateSidebarWidth(sidebarWidth - 16);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      updateSidebarWidth(sidebarWidth + 16);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      updateSidebarWidth(SIDEBAR_WIDTH_MIN);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      updateSidebarWidth(SIDEBAR_WIDTH_MAX);
+    }
+  };
 
   // Pinned and archived are properties of the chat itself, stored in PostgreSQL.
   const pinnedIds = useMemo(() => conversations.filter((c) => c.pinned).map((c) => c.id), [conversations]);
@@ -450,6 +475,7 @@ export default function Sidebar() {
       {/* Phones / narrow windows: the sidebar is a drawer over a dimmed backdrop */}
       {drawerOpen && <div className="fixed inset-0 z-40 bg-black/25 animate-page-rise md:hidden" onClick={() => setSidebarOpen(false)} />}
       <aside
+        style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
         // Picking anything in the drawer closes it on mobile.
         onClickCapture={(e) => {
           if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -458,15 +484,15 @@ export default function Sidebar() {
             }
           }
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex h-full flex-col bg-card text-foreground shadow-2xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] md:static md:z-auto md:bg-card md:shadow-none ${
+        className={`relative fixed inset-y-0 left-0 z-50 flex h-full flex-col bg-card text-foreground shadow-2xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] md:static md:z-auto md:bg-card md:shadow-none ${
           drawerOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         } ${
           collapsed
             ? "md:w-0 md:min-w-0 md:max-w-0 md:opacity-0 md:pointer-events-none md:border-r-0"
-            : "md:w-[280px] md:min-w-[280px] md:max-w-[280px] md:opacity-100 md:border-r md:border-border"
+            : "md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)] md:opacity-100 md:border-r md:border-border"
         } overflow-hidden w-[260px] max-w-[85vw]`}
       >
-        <div className="flex h-full w-[280px] min-w-[280px] max-w-[280px] shrink-0 flex-col">
+        <div className="flex h-full w-[280px] min-w-[280px] max-w-[280px] shrink-0 flex-col md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
           {/* Header */}
           <div className="flex h-14 shrink-0 items-center gap-1 px-3">
             <Wordmark className="mr-auto pl-1" />
@@ -785,6 +811,32 @@ export default function Sidebar() {
             />
           </div>
         </div>
+        <div
+          aria-label="Resize sidebar"
+          aria-orientation="vertical"
+          aria-valuemin={SIDEBAR_WIDTH_MIN}
+          aria-valuemax={SIDEBAR_WIDTH_MAX}
+          aria-valuenow={sidebarWidth}
+          data-sidebar-resize-handle
+          role="separator"
+          tabIndex={collapsed ? -1 : 0}
+          title="Resize sidebar"
+          className={`absolute inset-y-0 right-0 z-20 hidden w-6 touch-pan-y cursor-col-resize transition-colors md:block ${resizing ? "bg-brand/35" : "hover:bg-brand/25"}`}
+          onPointerDown={(event) => {
+            if (collapsed) return;
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setResizing(true);
+          }}
+          onPointerMove={resizeFromPointer}
+          onPointerUp={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+            setResizing(false);
+          }}
+          onPointerCancel={() => setResizing(false)}
+          onDoubleClick={() => updateSidebarWidth(SIDEBAR_WIDTH_DEFAULT)}
+          onKeyDown={resizeFromKeyboard}
+        />
       </aside>
     </>
   );

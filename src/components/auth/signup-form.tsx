@@ -14,12 +14,14 @@ import {
   Ticket,
   User,
 } from "lucide-react";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 
 export function SignupForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [inviteRequired, setInviteRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function SignupForm() {
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, inviteCode }),
+        body: JSON.stringify({ name, email, password, inviteCode, privacyAccepted, consentVersion: PRIVACY_NOTICE_VERSION }),
       });
       const data = (await response.json().catch(() => null)) as {
         error?: string;
@@ -192,6 +194,19 @@ export function SignupForm() {
             </div>
           </div>
         )}
+        <label className="flex items-start gap-2.5 rounded-lg border border-border bg-card/60 px-3 py-2.5 text-[12.5px] leading-snug text-muted">
+          <input
+            type="checkbox"
+            name="privacyAccepted"
+            required
+            checked={privacyAccepted}
+            onChange={(event) => setPrivacyAccepted(event.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]"
+          />
+          <span>
+            I have read and agree to the <Link href="/privacy" className="text-foreground underline underline-offset-2 hover:text-brand">Privacy notice</Link> and <Link href="/terms" className="text-foreground underline underline-offset-2 hover:text-brand">Terms</Link>. I understand what data Lirava uses to provide the workspace and how to exercise my rights.
+          </span>
+        </label>
         {error && (
           <p
             id="signup-error"

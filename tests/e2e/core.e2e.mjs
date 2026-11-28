@@ -181,6 +181,18 @@ try {
     await page.locator('textarea[placeholder*="Message Lirava"]').waitFor();
   });
 
+  await step("the desktop sidebar can be resized with the keyboard", async () => {
+    const handle = page.locator('[data-sidebar-resize-handle]');
+    await handle.waitFor();
+    const sidebar = page.locator("aside").first();
+    const before = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
+    await handle.focus();
+    await handle.press("ArrowRight");
+    const after = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
+    assert(after > before, `sidebar width did not grow (${before} -> ${after})`);
+    await handle.press("Home");
+  });
+
   await step("the first message opens a chat and is answered", async () => {
     const box = page.locator('textarea[placeholder*="Message Lirava"]');
     await box.fill("Hello");

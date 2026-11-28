@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, Download, Trash2 } from "lucide-react";
+import { Archive, Download, Mail, Trash2 } from "lucide-react";
 import { deleteConversation, setConversationFlags } from "@/app/actions";
 import { Section } from "@/components/SettingsKit";
+import { marketing } from "@/config/marketing";
 import { deleteConversationLocally, getState, updateConversationFlagsLocally, useStore } from "@/lib/store";
 
 type Progress = { label: string; done: number; total: number } | null;
@@ -97,6 +98,19 @@ export default function DataControlsPanel() {
 
   return (
     <>
+      <Section eyebrow="Privacy & rights" title="Ask about your personal data" description="Request access, correction, deletion, or withdrawal of consent. We may verify your identity before responding.">
+        <div className="surface flex flex-wrap items-center gap-3 p-4">
+          <Mail className="size-4 shrink-0 text-foreground/50" strokeWidth={1.5} aria-hidden />
+          <span className="min-w-0 flex-1 text-body-sm">Send a request to {marketing.contactEmail}. Include the right you want to exercise and the workspace or matter it concerns.</span>
+          <a
+            href={`mailto:${marketing.contactEmail}?subject=Lirava%20privacy%20rights%20request`}
+            className="btn-primary inline-flex h-9 items-center px-3 text-[13px]"
+          >
+            Contact privacy team
+          </a>
+        </div>
+      </Section>
+
       <Section eyebrow="Your data" title="Export chats" description="Download all of your chats, including those inside matters, as one JSON file.">
         <div className="surface flex items-center gap-3 p-4">
           <Download className="size-4 shrink-0 text-foreground/50" strokeWidth={1.5} aria-hidden />
