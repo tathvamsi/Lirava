@@ -141,6 +141,15 @@ test("an answer in the format is shown as blocks, and any other answer is shown 
     assert.match(await main.innerText(), /The limitation period is three years\./, "the body of the answer written on consecutive lines is kept");
     assert.doesNotMatch(await main.innerText(), /none in the sources read/i);
 
+    // 3b. A question written in another language shows, under it, how it was understood in English (what the search used).
+    assert.equal(await main.locator("[data-translation]").count(), 0, "an English question shows no translation");
+    const understood = "What is the limitation period for filing a suit to recover money lent?";
+    for (const s of streams) s.write(`data: ${JSON.stringify({ type: "translation", vakilId: vakil.id, userId: "fixture_user", data: { messageId: "q3", language: "Kannada", english: understood } })}\n\n`);
+    await main.locator("[data-translation]").waitFor();
+    assert.equal(await main.locator("[data-translation]").count(), 1, "only under the question it was sent for");
+    assert.match(await main.locator("[data-translation]").innerText(), /Understood as:\s*What is the limitation period for filing a suit to recover money lent\?/);
+    assert.match(await main.locator("[data-translation]").getAttribute("title"), /Translated from Kannada/);
+
     // 4. An answer that does not start with a bottom line is shown exactly as written, even if it has a "Gaps:" paragraph.
     assert.match(await main.innerText(), /The accused is a lorry driver aged 34\./);
     assert.match(await main.innerText(), /Gaps: this paragraph is not a block here\./);

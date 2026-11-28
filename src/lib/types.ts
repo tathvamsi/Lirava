@@ -292,4 +292,6 @@ export type ServerEvent =
   | { type: "channel_deleted"; id: string }
   | { type: "conversation"; data: Conversation }
   | { type: "conversation_deleted"; id: string }
-  | { type: "citation_check"; data: CitationCheck };
+  | { type: "citation_check"; data: CitationCheck }
+  /** A question written in another language, as the assistant understood it in English (it is searched in English). Live only. */
+  | { type: "translation"; data: { messageId: string; language: string; english: string } };

@@ -904,6 +904,8 @@ export const MessageRow = memo(function MessageRow({
   const artifacts = useStore((s) => s.artifacts);
   // What the citation checker found in this answer (live only), used for the bottom line's badge.
   const citationCheck = useStore((s) => s.citationChecks[m.id]);
+  // How a question written in another language was understood in English (live only). It is what the search used, so a wrong translation is visible.
+  const understood = useStore((s) => s.translations[m.id]);
 
   // Reasoning markup is presentation-only: keep the raw message in the store,
   // but do not let hidden content reach any user-facing assistant UI.
@@ -981,6 +983,11 @@ export const MessageRow = memo(function MessageRow({
             </div>
           )}
           {!!m.attachments?.length && <Attachments items={m.attachments} align="end" />}
+          {understood && (
+            <p data-translation className="mt-1 max-w-full text-right text-[12px] leading-[1.45] text-foreground/60" title={`Translated from ${understood.language} for the search`}>
+              <span className="font-medium">Understood as:</span> {understood.english}
+            </p>
+          )}
         </div>
       </div>
     );

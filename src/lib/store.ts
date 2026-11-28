@@ -21,6 +21,8 @@ export type State = Snapshot & {
   boardWidth: number | null;
   /** What the citation checker found in each answer, by message id. Live only: the API does not keep verdicts, so a reload clears them. */
   citationChecks: Record<string, CitationCheck>;
+  /** How a question written in another language was understood in English, by message id. Live only, like the citation checks. */
+  translations: Record<string, { language: string; english: string }>;
   /** The language the person wants documents written in, or null when they have not chosen (the assistant then asks). */
   documentLanguage: DocumentLanguage | null;
 };
@@ -36,6 +38,7 @@ const EMPTY: State = {
   running: {},
   boardWidth: null,
   citationChecks: {},
+  translations: {},
   documentLanguage: null,
 };
 
@@ -265,6 +268,8 @@ function apply(ev: ServerEvent) {
       return set({ channels: without(state.channels, ev.id), messages: state.messages.filter((m) => m.channelId !== ev.id) });
     case "citation_check":
       return set({ citationChecks: { ...state.citationChecks, [ev.data.messageId]: ev.data } });
+    case "translation":
+      return set({ translations: { ...state.translations, [ev.data.messageId]: { language: ev.data.language, english: ev.data.english } } });
   }
 }
 
