@@ -3,14 +3,17 @@
 import { useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Check, Loader2 } from "lucide-react";
+import { ArrowUpRight, Check, Loader2, Sparkles } from "lucide-react";
 import type { DocumentArtifact } from "@/lib/types";
 import { useArtifactSave } from "@/lib/artifacts/useArtifactSave";
 
 const TASK = /^(\s*[-*]\s+)\[( |x|X)\]\s+(.*)$/;
 
 type Chunk = { kind: "text"; text: string } | { kind: "task"; line: number; done: boolean; label: string };
-type Section = { heading: string; chunks: Chunk[] };
+type Section = { heading: string; chunks: Chunk[]; /** Set for a "Task prompts" section: instructions Lirava can carry out, not boxes to tick. */ prompts?: string[] };
+
+const PROMPT_HEADING = /^task prompts?\b/i;
+const PROMPT_LINE = /^\s*(?:[-*]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/;
 
 /** Splits a plan written in markdown into its title and "## " sections, keeping each "- [ ]" line addressable. */
 function parsePlan(content: string): { title: string; sections: Section[]; done: number; total: number } {
@@ -29,12 +32,17 @@ function parsePlan(content: string): { title: string; sections: Section[]; done:
     const h1 = /^#\s+(.*)$/.exec(line);
     const h2 = /^##\s+(.*)$/.exec(line);
     const task = TASK.exec(line);
+    const prompt = current.prompts && !h1 && !h2 ? PROMPT_LINE.exec(line) : null;
     if (h1 && !title) {
       title = h1[1].trim();
     } else if (h2) {
       flush();
       if (current.heading || current.chunks.length) sections.push(current);
-      current = { heading: h2[1].trim(), chunks: [] };
+      const heading = h2[1].trim();
+      current = { heading, chunks: [], ...(PROMPT_HEADING.test(heading) ? { prompts: [] } : {}) };
+    } else if (prompt) {
+      // A prompt is something to run, so it is never counted as a to-do.
+      current.prompts?.push(prompt[1].trim());
     } else if (task) {
       flush();
       const isDone = task[2].toLowerCase() === "x";
@@ -107,6 +115,23 @@ export function PlanView({ artifact }: { artifact: DocumentArtifact }) {
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-highlight text-[11px] font-medium text-highlight-foreground">{si + 1}</span>
                   {section.heading}
                 </h3>
+              )}
+              {section.prompts && (
+                <div className="space-y-2">
+                  <p className="text-[12.5px] text-foreground/60">Lirava can do these now. Click one to put it in the message box, then press Enter to run it.</p>
+                  {section.prompts.map((text, pi) => (
+                    <button
+                      key={pi}
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent("lirava:prompt", { detail: { text, conversationId: artifact.conversationId } }))}
+                      className="group flex w-full items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-left transition-colors hover:border-brand/50 hover:bg-highlight/50"
+                    >
+                      <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-readable" strokeWidth={1.75} />
+                      <span className="min-w-0 flex-1 text-[14px] leading-snug text-foreground">{text}</span>
+                      <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-muted transition-colors group-hover:text-foreground" />
+                    </button>
+                  ))}
+                </div>
               )}
               <div className="space-y-1.5">
                 {section.chunks.map((chunk, ci) =>

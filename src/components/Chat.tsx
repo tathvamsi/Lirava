@@ -175,6 +175,18 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
   // Suggestion cards fill the composer (ChatGPT-style) instead of sending.
   const [draft, setDraft] = useState<{ text: string; nonce: number } | null>(null);
   const fillComposer = (text: string) => setDraft({ text, nonce: Date.now() });
+  // A task prompt clicked in a plan (see PlanView) is put in the message box, ready to edit and send.
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      const detail = (e as CustomEvent<{ text?: string; conversationId?: string | null }>).detail;
+      if (!detail?.text || (detail.conversationId && detail.conversationId !== convId)) return;
+      // Below the wide layout the plan covers the message box, so it is closed to show it.
+      if (window.innerWidth < 1024) setActiveArtifact(null);
+      setDraft({ text: detail.text, nonce: Date.now() });
+    };
+    window.addEventListener("lirava:prompt", onPrompt);
+    return () => window.removeEventListener("lirava:prompt", onPrompt);
+  }, [convId]);
 
   const fresh = !messages.some((m) => m.role === "user" || m.from === "voice");
   const shown = fresh && messages[0]?.role === "vakil" ? messages.slice(1) : messages;
