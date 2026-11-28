@@ -91,6 +91,14 @@ Gaps: ${nothing}`).gaps, null, nothing);
 Gaps: None of the documents mention a charge-sheet.`).gaps, "None of the documents mention a charge-sheet.", "a real gap that starts with the word none is kept");
 });
 
+test("two Gaps blocks are joined: the model's own and the one the app adds", () => {
+  const p = parseAnswerFormat("Bottom line: Three years.\nThe period is three years.\nGaps: No order is on file.\nNext move: File within time.\nGaps: Nothing in the library matched this question.");
+  assert.equal(p.gaps, "No order is on file.\n\nNothing in the library matched this question.");
+  assert.equal(p.nextMove, "File within time.");
+  // A "none" from the model does not hide a real gap the app adds.
+  assert.equal(parseAnswerFormat("Bottom line: Yes.\nGaps: none in the sources read.\nGaps: Nothing in the library matched this question.").gaps, "Nothing in the library matched this question.");
+});
+
 test("certainty comes from the citations and the checker, never from the model", () => {
   assert.deepEqual(certaintyOf(undefined, undefined), { tone: "none", label: "No sources", detail: "Not tied to your documents or the library" });
 

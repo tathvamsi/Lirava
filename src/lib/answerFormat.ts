@@ -64,13 +64,17 @@ export function parseAnswerFormat(text: string): AnswerParts {
     const joined = b.lines.join("\n").trim();
     return joined && !saysNothing(joined) ? joined : null;
   };
-  const last = (label: Label) => blocks.filter((b) => b.label === label).at(-1);
+  // More than one block with the same label are joined: the model's own "Gaps:" and the one the app adds after it both show.
+  const joined = (label: Label): string | null => {
+    const parts = blocks.filter((b) => b.label === label).map(clean).filter((p): p is string => p !== null);
+    return parts.length ? parts.join("\n\n") : null;
+  };
 
   return {
     bottomLine: first.rest,
     body: bodyLines.join("\n").trim(),
-    gaps: clean(last("gaps")),
-    nextMove: clean(last("next")),
+    gaps: joined("gaps"),
+    nextMove: joined("next"),
   };
 }
 
