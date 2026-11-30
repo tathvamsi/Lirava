@@ -20,7 +20,10 @@ export function findScroller(el: HTMLElement | null): HTMLElement | null {
 export function useScrollerRef(anchor: RefObject<HTMLElement | null>) {
   const scroller = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    scroller.current = findScroller(anchor.current);
+    const node = findScroller(anchor.current);
+    // Framer Motion computes scroll offsets against a positioned container.
+    if (node && getComputedStyle(node).position === "static") node.style.position = "relative";
+    scroller.current = node;
   }, [anchor]);
   return scroller;
 }

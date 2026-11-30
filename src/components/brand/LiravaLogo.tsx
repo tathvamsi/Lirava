@@ -10,7 +10,7 @@ export function LiravaMark({ className = "size-9" }: { className?: string }) {
 }
 
 export function LiravaLockup({ className = "" }: { className?: string }) {
-  return <Image src="/brand/Lirava-1.png" alt="Lirava" width={832} height={464} sizes="208px" className={`h-12 w-52 rounded-lg object-cover object-center ${className}`} />;
+  return <Image src="/brand/Lirava-1.png" alt="Lirava" width={832} height={464} sizes="208px" loading="eager" className={`h-12 w-52 rounded-lg object-cover object-center ${className}`} />;
 }
 
 export function LiravaLogo({ href = "/", className = "" }: { href?: string; className?: string }) {

@@ -1,4 +1,4 @@
-import type { Attachment, CaseNode, CaseNodeInput, Conversation, Vakil, Matter, MatterEvent, MatterIntake, Message } from "./types";
+import type { Attachment, CaseAnalysis, OurSide, CaseNode, CaseNodeInput, Conversation, Vakil, Matter, MatterEvent, MatterIntake, Message } from "./types";
 
 export const BACKEND_URL =
   process.env.BACKEND_URL ||
@@ -167,6 +167,23 @@ export async function removeCaseNode(matterId: string, nodeId: string): Promise<
 
 export async function importCaseNodes(matterId: string): Promise<{ added: number; nodes: CaseNode[] }> {
   return backendFetch(`/api/matters/${encodeURIComponent(matterId)}/nodes/import`, { method: "POST", body: "{}" });
+}
+
+export async function attachFilesToMatter(matterId: string, fileIds: string[]): Promise<void> {
+  await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/documents`, { method: "POST", body: JSON.stringify({ fileIds }) });
+}
+
+export async function fetchCaseAnalysis(matterId: string): Promise<CaseAnalysis> {
+  return backendFetch(`/api/matters/${encodeURIComponent(matterId)}/analysis`);
+}
+
+/** Works on reading the matter's papers for a short while; call again while the status is "building". */
+export async function buildCaseFileStep(matterId: string, restart: boolean): Promise<void> {
+  await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/case-file/build`, { method: "POST", body: JSON.stringify({ restart }) });
+}
+
+export async function saveMatterSide(matterId: string, side: OurSide | null, party: string): Promise<void> {
+  await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/side`, { method: "PUT", body: JSON.stringify({ side, party }) });
 }
 
 export async function deleteBackendMatter(id: string): Promise<void> {

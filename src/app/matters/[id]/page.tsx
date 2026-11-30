@@ -27,6 +27,7 @@ import {
 import type { Conversation, Matter, MatterEvent } from "@/lib/types";
 import CaseFile from "@/components/matters/CaseFile";
 import CaseBrain from "@/components/matters/CaseBrain";
+import CaseAnalysis from "@/components/matters/CaseAnalysis";
 import KnowledgePicker from "@/components/knowledge/KnowledgePicker";
 import {
   deleteConversationLocally,
@@ -63,6 +64,30 @@ export default function MatterWorkspace({
   const storeConversations = useStore((state) => state.conversations);
   const [events, setEvents] = useState<MatterEvent[]>([]);
   const justCreated = useSearchParams().get("created") === "1";
+
+  // A new matter's papers are still being read into the library for a few seconds: look again until they are there.
+  useEffect(() => {
+    if (!matterId || !justCreated || documents.some((d) => d.status === "ready")) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (++tries > 30) return clearInterval(timer);
+      void fetch(`/api/documents?matterId=${encodeURIComponent(matterId)}`, { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : { documents: [] }))
+        .then((data: { documents?: MatterDocument[] }) => data.documents?.length && setDocuments(data.documents))
+        .catch(() => undefined);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [matterId, justCreated, documents]);
+
+  // The name, forum and client are filled in from the papers once they are read, so look at the matter again.
+  const [treeKey, setTreeKey] = useState(0);
+  const refreshMatter = () => {
+    if (!matterId) return;
+    // The case tree is filled in by the server just after the papers are read, so look at it now and again a moment later.
+    setTreeKey((k) => k + 1);
+    setTimeout(() => setTreeKey((k) => k + 1), 4000);
+    void getMatterFile(matterId).then((file) => file && (setMatter(file.matter), setEvents(file.events))).catch(() => undefined);
+  };
 
   useEffect(() => {
     void params.then(({ id }) => {
@@ -144,6 +169,7 @@ export default function MatterWorkspace({
     setActionError(null);
     try {
       await deleteMatterForever(matterId);
+      for (const chat of conversations) deleteConversationLocally(chat.id);
       router.push("/matters");
     } catch {
       setActionError("We could not delete the matter. Please try again.");
@@ -257,7 +283,7 @@ export default function MatterWorkspace({
         <div className="flex flex-wrap items-center gap-3">
           {confirmDelete ? (
             <span className="flex items-center gap-2 rounded-lg border border-red-400/40 px-3 py-1.5 text-[12px] text-foreground/80">
-              Delete this matter, its papers and timeline? Chats are kept.
+              Delete this matter with its papers, timeline and all its chats? This cannot be undone.
               <button type="button" disabled={busy} onClick={() => void removeMatter()} className="rounded-md bg-red-500/90 px-2.5 py-1 text-white disabled:opacity-60">
                 {busy ? "Deleting…" : "Delete"}
               </button>
@@ -289,12 +315,13 @@ export default function MatterWorkspace({
       </div>
       {justCreated && (
         <p role="status" className="mt-6 rounded-xl bg-highlight px-4 py-3 text-[14px] text-foreground/85">
-          Your matter is ready. Lirava has created a starting knowledge tree from your brief; review it below before relying on it.
+          Your matter has started. Lirava is reading the papers and will work out the parties, court and kind of case, then ask which side we are on.
         </p>
       )}
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         <div className="min-w-0">
           <CaseFile matter={matter} events={events} chatHref={chatHref} onAnswer={answer} />
+          <CaseAnalysis onChange={refreshMatter} preparing={justCreated} matterId={matterId} readableDocuments={documents.filter((d) => d.status === "ready").length} />
           {actionError && (
             <p role="alert" className="mt-6 text-[13px] text-red-300">
               {actionError}
@@ -425,7 +452,7 @@ export default function MatterWorkspace({
           aria-label="Case tree"
           className="min-w-0 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pr-1"
         >
-          <CaseBrain matterId={matterId} />
+          <CaseBrain key={treeKey} matterId={matterId} />
         </aside>
       </div>
       {movingId && (

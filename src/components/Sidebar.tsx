@@ -318,8 +318,8 @@ export default function Sidebar() {
   const removeMatter = async (matter: Matter) => {
     try {
       await deleteMatterForever(matter.id);
-      // Its chats are kept by the server and become general chats.
-      for (const chat of getState().conversations.filter((item) => item.matterId === matter.id)) updateConversationMatterLocally(chat.id, null);
+      // The server deleted its chats too: drop them from the list here.
+      for (const chat of getState().conversations.filter((item) => item.matterId === matter.id)) deleteConversationLocally(chat.id);
       setMatters((cur) => cur.filter((m) => m.id !== matter.id));
       setConfirmingMatter(null);
       leaveIfOnMatter(matter.id);
@@ -646,7 +646,7 @@ export default function Sidebar() {
                         <div role="alertdialog" aria-modal="true" aria-labelledby="delete-matter-title" className="surface w-full max-w-sm p-6 shadow-elevated">
                           <h2 id="delete-matter-title" className="font-serif text-xl">Delete this matter?</h2>
                           <p className="mt-2 text-[14px] leading-relaxed text-foreground/70">
-                            “{matter.title}” will be deleted with its papers, timeline and case tree. This cannot be undone. Its {matterChats.length} chat{matterChats.length === 1 ? " is" : "s are"} kept as general chats.
+                            “{matter.title}” will be deleted with its papers, timeline and case tree, and so will its {matterChats.length} chat{matterChats.length === 1 ? "" : "s"}. This cannot be undone.
                           </p>
                           <div className="mt-6 flex justify-end gap-2">
                             <button type="button" autoFocus onClick={() => setConfirmingMatter(null)} className="btn-quiet h-9 px-4 text-[13px]">Cancel</button>

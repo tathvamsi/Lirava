@@ -29,8 +29,10 @@ import { ArtifactBoard, ArtifactCard } from "./artifacts";
 import { SourceList } from "./SourceList";
 import { CitationCheck } from "./chat/CitationCheck";
 import { BottomLine, GapsBlock, NextMove } from "./chat/AnswerBlocks";
+import { timelineComponents } from "./chat/Timeline";
 import { certaintyOf, parseAnswerFormat, unconfirmedCitations } from "@/lib/answerFormat";
 import { SourcePopup } from "./chat/SourcePopup";
+import { DocumentViewer, type ViewedDocument } from "./chat/DocumentViewer";
 import { CasePanel } from "./chat/CasePanel";
 import { PlanActions } from "./chat/PlanActions";
 import { WorkTrace, type TraceRow } from "./chat/WorkTrace";
@@ -162,6 +164,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
     setActiveArtifact(latest?.id ?? null);
   }, [convId]);
   // Stable between renders, so rows that did not change are not re-rendered while an answer streams in.
+  const [openDocument, setOpenDocument] = useState<ViewedDocument | null>(null);
   const openCitation = useCallback((citation: Citation) => {
     setOpenSource({ citation, convId });
   }, [convId]);
@@ -559,6 +562,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
           conversationId={convId}
           messages={messages}
           onOpenSource={openCitation}
+          onOpenDocument={setOpenDocument}
           onClose={toggleCasePanel}
           width={Math.min(effectiveBoardWidth, 400)}
         />
@@ -583,6 +587,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
       )}
 
       {/* The source behind a citation: a pop-up over the chat, not a side pane. */}
+      {openDocument && <DocumentViewer key={`${openDocument.id}-${openDocument.page ?? 0}`} doc={openDocument} onClose={() => setOpenDocument(null)} />}
       {openSource && <SourcePopup key={`${openSource.label}-${openSource.kind === "document" ? `${openSource.fileId}-${openSource.page}` : openSource.title}`} citation={openSource} onClose={() => setOpenSource(null)} />}
     </div>
   );
@@ -961,6 +966,7 @@ export const MessageRow = memo(function MessageRow({
   const citedProse = useMemo(() => linkCites(parts ? parts.body : prose), [linkCites, parts, prose]);
   const markdownComponents = useMemo<Components>(
     () => ({
+      ...timelineComponents,
       a: ({ href, children, title }) => {
         if (href?.startsWith("cite:")) {
           const n = href.slice(5);

@@ -295,3 +295,25 @@ export type ServerEvent =
   | { type: "citation_check"; data: CitationCheck }
   /** A question written in another language, as the assistant understood it in English (it is searched in English). Live only. */
   | { type: "translation"; data: { messageId: string; language: string; english: string } };
+
+/** What counsel made of a matter's papers: who read what, who the papers name on each side, and which side the lawyer chose. */
+export type OurSide = "accused" | "victim";
+export type PersonEntry = { name: string; roles: string[]; group: string; sources: Array<{ documentId: string; name: string; page: number }> };
+export type SourceNote = { documentId: string; name: string; page: number };
+export type CaseAnalysis = {
+  /** The key details read from the papers. Null until they have been read. */
+  highlights: {
+    chronology: Array<{ date: string; what: string; source: SourceNote }>;
+    facts: Array<{ text: string; source: SourceNote }>;
+    claims: Array<{ text: string; source: SourceNote }>;
+    counts: { documents: number; parties: number; events: number; facts: number };
+  } | null;
+  /** What the papers show about the matter itself. Null until they have been read. */
+  details: { title: string; court: string; caseType: string; oppositeParty: string } | null;
+  routing: Array<{ documentId: string; name: string; kind: string; agent: string; agentName: string; task: string }>;
+  caseFile: { status: "building" | "ready" | "failed"; progress: { done: number; total: number; failed: number }; error: string | null } | null;
+  sides: { accused: PersonEntry[]; victims: PersonEntry[]; complainants: PersonEntry[]; witnesses: PersonEntry[]; others: PersonEntry[]; conflicts: string[]; suggested: { name: string; side: OurSide } | null } | null;
+  clear: boolean;
+  ourSide: { side: OurSide; party: string; setAt: number } | null;
+  mustAskSide: boolean;
+};

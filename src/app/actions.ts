@@ -2,11 +2,15 @@
 
 import { requireUser } from "@/lib/auth";
 import { buildConversationTitle } from "@/lib/conversation-title";
-import type { Attachment, CaseNodeInput, MatterIntake } from "@/lib/types";
+import type { Attachment, CaseNodeInput, MatterIntake, OurSide } from "@/lib/types";
 import {
   createCaseNode,
   fetchCaseNodes,
   importCaseNodes,
+  fetchCaseAnalysis,
+  attachFilesToMatter,
+  buildCaseFileStep,
+  saveMatterSide,
   removeCaseNode,
   updateCaseNode,
   backendFetch,
@@ -82,13 +86,40 @@ export async function importCaseNodesFromPapers(matterId: string) {
   return importCaseNodes(matterId);
 }
 
+// ---------- Case analysis ----------
+
+/** Puts uploaded papers into a matter without starting a chat. */
+export async function addPapersToMatter(matterId: string, fileIds: string[]) {
+  await caller();
+  await attachFilesToMatter(matterId, fileIds);
+}
+
+export async function getCaseAnalysis(matterId: string) {
+  await caller();
+  return fetchCaseAnalysis(matterId);
+}
+
+/** Reads the matter's papers for a short while. Call again while the analysis says the case file is "building". */
+export async function analyseCaseDocuments(matterId: string, restart = false) {
+  await caller();
+  await buildCaseFileStep(matterId, restart);
+  return fetchCaseAnalysis(matterId);
+}
+
+/** The lawyer's answer to "which side are we on?". `null` clears it. */
+export async function setOurSide(matterId: string, side: OurSide | null, party = "") {
+  await caller();
+  await saveMatterSide(matterId, side, party);
+  return fetchCaseAnalysis(matterId);
+}
+
 /** Archives a matter (hidden from the main list, can be restored) or brings it back. */
 export async function setMatterArchived(matterId: string, archived: boolean) {
   await caller();
   return setBackendMatterStatus(matterId, archived ? "archived" : "active");
 }
 
-/** Deletes a matter for good, with its timeline, case file and papers. Its chats are kept. */
+/** Deletes a matter for good, with its timeline, case file and papers. Every chat under it is deleted too. */
 export async function deleteMatterForever(matterId: string) {
   await caller();
   await deleteBackendMatter(matterId);

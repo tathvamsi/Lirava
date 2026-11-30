@@ -673,6 +673,11 @@ html {
     }
   }
 }
+.source-popup.document-viewer {
+  width: min(64rem, calc(100vw - 2rem));
+  height: min(90dvh, 58rem);
+  max-height: none;
+}
 .source-popup[open][data-closing] {
   display: flex;
   flex-direction: column;
