@@ -47,7 +47,8 @@ export function CitationCheckView({ verdicts }: { verdicts: CiteVerdict[] }) {
                   <span className="break-words font-mono text-[12px] text-foreground/90">{v.raw}</span>
                   <span className={`rounded-full border px-2 py-0.5 text-[11px] ${LABEL_CLASS[view.tone]}`}>{view.label}</span>
                 </div>
-                <p className="mt-0.5 text-[12px] leading-[1.5] text-foreground/65">{view.meaning}</p>
+                {/* A plain match needs no sentence of its own: the footnote below says what a match does and does not mean. Only rows that need a look say why. */}
+                {view.tone !== "ok" && <p className="mt-0.5 text-[12px] leading-[1.5] text-foreground/65">{view.meaning}</p>}
                 {v.library_citation && v.status === "partial" && <p className="text-[12px] text-foreground/65">The library lists this citation as {v.library_citation}.</p>}
                 {languages.length > 0 && <p className="text-[12px] text-foreground/65">Also published by the Court in {languages.join(", ")}.</p>}
               </div>

@@ -169,6 +169,11 @@ export async function importCaseNodes(matterId: string): Promise<{ added: number
   return backendFetch(`/api/matters/${encodeURIComponent(matterId)}/nodes/import`, { method: "POST", body: "{}" });
 }
 
+/** Drafts the matter's arguments for our side, then links them to what backs them up and adds the law they rest on. */
+export async function researchCaseArguments(matterId: string, all = false): Promise<{ linked: number; law: number; checked: number; unsupported: number; drafted: number; needsSide: boolean; nodes: CaseNode[] }> {
+  return backendFetch(`/api/matters/${encodeURIComponent(matterId)}/nodes/research`, { method: "POST", body: JSON.stringify({ all }) });
+}
+
 export async function attachFilesToMatter(matterId: string, fileIds: string[]): Promise<void> {
   await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/documents`, { method: "POST", body: JSON.stringify({ fileIds }) });
 }

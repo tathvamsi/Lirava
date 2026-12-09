@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Archive,
   ArrowLeft,
+  ArrowRight,
   FolderKanban,
   MessageSquare,
   Plus,
@@ -11,7 +12,6 @@ import {
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import {
   answerCheckpoint,
@@ -29,9 +29,6 @@ import type { Conversation, Matter, MatterEvent } from "@/lib/types";
 import CaseFile from "@/components/matters/CaseFile";
 import CaseBrain from "@/components/matters/CaseBrain";
 import CaseAnalysis from "@/components/matters/CaseAnalysis";
-import type { ViewedDocument } from "@/components/chat/DocumentViewer";
-
-const DocumentViewer = dynamic(() => import("@/components/chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
 import KnowledgePicker from "@/components/knowledge/KnowledgePicker";
 import {
   deleteConversationLocally,
@@ -42,20 +39,12 @@ import {
 
 type MatterDocument = { id: string; name: string; status: "ready" | "no_text" | "unsupported" | "failed"; pages: number; unit: "page" | "section"; note: string | null };
 
-const STATUS_LABEL: Record<MatterDocument["status"], string> = {
-  ready: "Searchable",
-  no_text: "Scanned: no text found",
-  unsupported: "Stored, not searchable",
-  failed: "Could not be read",
-};
-
 export default function MatterWorkspace({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const [matterId, setMatterId] = useState("");
-  const [viewing, setViewing] = useState<ViewedDocument | null>(null);
   const [matter, setMatter] = useState<Matter | null>(null);
   const [allMatters, setAllMatters] = useState<Matter[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -90,7 +79,8 @@ export default function MatterWorkspace({
     if (!matterId) return;
     // The case tree is filled in by the server just after the papers are read, so look at it now and again a moment later.
     setTreeKey((k) => k + 1);
-    setTimeout(() => setTreeKey((k) => k + 1), 4000);
+    // Arguments are drafted in the background once the side is known, which takes a little longer, so look again later too.
+    for (const ms of [4000, 20000, 45000]) setTimeout(() => setTreeKey((k) => k + 1), ms);
     void getMatterFile(matterId).then((file) => file && (setMatter(file.matter), setEvents(file.events))).catch(() => undefined);
   };
 
@@ -420,41 +410,16 @@ export default function MatterWorkspace({
         )}
           </section>
           <section className="mt-12">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl">Documents in this matter</h2>
-          <span className="text-[12px] text-foreground/45">
-            {documents.length} {documents.length === 1 ? "document" : "documents"}
-          </span>
-        </div>
-        {documents.length === 0 ? (
-          <p className="mt-4 text-[13px] text-foreground/50">
-            Attach a file in any chat of this matter. Lirava reads it page by page and can answer from it in every chat here, citing the page.
-          </p>
-        ) : (
-          <ul className="mt-5 grid gap-2">
-            {documents.map((document) => (
-              <li key={document.id} className="surface flex items-center gap-3 p-3.5">
-                <FileText className="size-4 shrink-0 text-foreground/45" strokeWidth={1.75} />
-                <a
-                  href={`/api/files/${encodeURIComponent(document.id)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setViewing({ id: document.id, name: document.name });
-                  }}
-                  className="min-w-0 flex-1 truncate text-[14px] hover:underline"
-                >
-                  {document.name}
-                </a>
-                <span className="shrink-0 text-[12px] text-foreground/50" title={document.note ?? undefined}>
-                  {document.status === "ready" ? `${document.pages} ${document.unit === "page" ? "pages" : "sections"} · ` : ""}
-                  {STATUS_LABEL[document.status]}
+            <Link href={`/matters/${encodeURIComponent(matter.id)}/documents`} className="surface motion-card flex items-center gap-3 p-4 transition-colors hover:border-brand/40">
+              <FileText className="size-5 shrink-0 text-brand-readable" strokeWidth={1.5} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-serif text-xl">Documents</span>
+                <span className="block text-[13px] text-foreground/55">
+                  {documents.length} {documents.length === 1 ? "paper" : "papers"} in this case folder. Add more and the case map updates.
                 </span>
-              </li>
-            ))}
-          </ul>
-        )}
+              </span>
+              <ArrowRight className="size-4 text-foreground/45" />
+            </Link>
           </section>
         </div>
         <aside
@@ -495,7 +460,6 @@ export default function MatterWorkspace({
           </div>
         </div>
       )}
-      {viewing && <DocumentViewer key={`${viewing.id}-${viewing.page ?? 0}`} doc={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { CaseNode, CaseNodeKind, CaseNodeStatus } from "@/lib/types";
 
@@ -13,12 +13,14 @@ export const KIND_COLOR: Record<CaseNodeKind, string> = {
   issue: "#f87171",
   law: "#a78bfa",
   argument: "#f472b6",
+  allegation: "#e879f9",
   evidence: "#2dd4bf",
   question: "#fb923c",
   note: "#94a3b8",
 };
 const INK = "#f1f5f9";
-const HAND = 'var(--font-hand), "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+const SANS = 'var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif';
+const HALO = "#14171c";
 const STATUS_COLOR: Record<CaseNodeStatus, string> = { confirmed: "#4ade80", proposed: "#fbbf24", disputed: "#f87171" };
 
 // A seeded generator: the same item always gets the same wobble, so the board does not shimmer as it is dragged or redrawn.
@@ -84,6 +86,7 @@ function penCircle(cx: number, cy: number, r: number, seed: string): string {
 const SECTION_KIND: Record<string, CaseNodeKind> = {
   Parties: "party",
   Facts: "fact",
+  Allegations: "allegation",
   Chronology: "event",
   Issues: "issue",
   "Law and authorities": "law",
@@ -101,40 +104,118 @@ const SHORT: Record<string, string> = {
 
 const RELATION_COLOR = { supports: "#4ade80", contradicts: "#f87171", cites: "#94a3b8" } as const;
 
-const W = 1200;
-const H = 820;
-const CX = W / 2;
-const CY = H / 2;
+const RADIAL_W = 1200;
+const RADIAL_H = 820;
 const MAX_PER_SECTION = 14;
 
-type Placed = { node: CaseNode; x: number; y: number; angle: number; more?: number };
-type Branch = { section: CaseNode; x: number; y: number; angle: number; color: string; items: Placed[]; total: number };
+type Placed = { node: CaseNode; x: number; y: number; angle: number };
+type Branch = { section: CaseNode; x: number; y: number; angle: number; color: string; items: Placed[]; total: number; /** Items not drawn (the section is long): the count is shown as "+N more". */ more: number; moreY: number };
+type World = { branches: Branch[]; w: number; h: number };
+type Mode = "radial" | "small" | "full";
 
-const at = (angle: number, radius: number) => ({ x: CX + radius * Math.cos(angle), y: CY + radius * Math.sin(angle) });
+/** Spacing for the readable layouts: a fixed gap between leaves, so every label has room and none can overlap. */
+const GEO = {
+  small: { gap: 46, secX: 92, leafX: 158, r: 28, chars: 14, font: 15 },
+  full: { gap: 48, secX: 300 - 125, leafX: 300, r: 36, chars: 26, font: 16 },
+} as const;
+
+/** A label over at most two lines, breaking at a space where it can. */
+function wrap(text: string, max: number): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return [clean];
+  let cut = clean.lastIndexOf(" ", max);
+  if (cut < max * 0.3) cut = max;
+  const rest = clean.slice(cut).trim();
+  return [clean.slice(0, cut).trimEnd(), rest.length > max ? `${rest.slice(0, max - 1).trimEnd()}…` : rest];
+}
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+const colorOf = (section: CaseNode) => KIND_COLOR[SECTION_KIND[section.title] ?? "note"];
+const itemsOf = (nodes: CaseNode[], section: CaseNode, filter: "all" | CaseNodeStatus) =>
+  nodes.filter((n) => n.parentId === section.id && (filter === "all" || n.status === filter)).sort((a, b) => a.position - b.position);
 
-/** Places the sections around the matter and each section's items in a fan around it. Pure, so the same case always looks the same. */
-function layout(nodes: CaseNode[], filter: "all" | CaseNodeStatus): Branch[] {
+/** A small preview: sections in a ring around the matter, items fanned out around each. No labels, so no room is needed for them. */
+function radial(nodes: CaseNode[], filter: "all" | CaseNodeStatus): World {
+  const cx = RADIAL_W / 2;
+  const cy = RADIAL_H / 2;
+  const at = (angle: number, radius: number) => ({ x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) });
   const sections = nodes.filter((n) => n.kind === "section").sort((a, b) => a.position - b.position);
   const count = Math.max(1, sections.length);
-  return sections.map((section, i) => {
+  const branches = sections.map((section, i) => {
     const angle = -Math.PI / 2 + (2 * Math.PI * i) / count;
-    const all = nodes.filter((n) => n.parentId === section.id && (filter === "all" || n.status === filter)).sort((a, b) => a.position - b.position);
+    const all = itemsOf(nodes, section, filter);
     const shown = all.slice(0, MAX_PER_SECTION);
     const span = Math.min(((2 * Math.PI) / count) * 0.95, Math.max(shown.length, 1) * 0.13);
     const items: Placed[] = shown.map((node, k) => {
-      const t = shown.length === 1 ? 0 : k / (shown.length - 1) - 0.5;
-      const a = angle + t * span;
+      const f = shown.length === 1 ? 0 : k / (shown.length - 1) - 0.5;
+      const a = angle + f * span;
       return { node, angle: a, ...at(a, 265 + (k % 3) * 56) };
     });
-    const color = KIND_COLOR[SECTION_KIND[section.title] ?? "note"];
-    return { section, ...at(angle, 160), angle, color, items, total: all.length };
+    return { section, ...at(angle, 160), angle, color: colorOf(section), items, total: all.length, more: 0, moreY: 0 };
   });
+  return { branches, w: RADIAL_W, h: RADIAL_H };
 }
 
+/**
+ * The readable layout: the matter in the middle, half the sections stacked down each side, and each section's items in a column
+ * beside it, one row apiece with a label next to its dot. Rows are a fixed distance apart, and a section never starts before the
+ * one above it has finished, so nothing touches. The board grows taller as the case grows.
+ */
+function columns(nodes: CaseNode[], filter: "all" | CaseNodeStatus, mode: "small" | "full"): World {
+  const g = GEO[mode];
+  const sections = nodes.filter((n) => n.kind === "section").sort((a, b) => a.position - b.position);
+  const half = Math.ceil(sections.length / 2);
+  const sides: Array<{ sign: 1 | -1; list: CaseNode[] }> = [
+    { sign: 1, list: sections.slice(0, half) },
+    { sign: -1, list: sections.slice(half) },
+  ];
+  const cap = mode === "small" ? 12 : 18;
+  const prepared = sides.map((side) =>
+    side.list.map((section) => {
+      const all = itemsOf(nodes, section, filter);
+      const shown = all.slice(0, cap);
+      const more = all.length - shown.length;
+      const rows = shown.length + (more > 0 ? 1 : 0);
+      // Room for the circle and the name above it, even when the section has one item or none.
+      const band = Math.max(rows * g.gap, 2 * g.r + 36) + 16;
+      return { section, all, shown, more, rows, band };
+    }),
+  );
+  const heights = prepared.map((list) => list.reduce((sum, x) => sum + x.band, 0));
+  const w = 2 * (g.leafX + 26 + g.chars * g.font * 0.58) + 40;
+  const h = Math.max(...heights, 200) + 90;
+  const cx = w / 2;
+  const cy = h / 2;
+  const branches: Branch[] = [];
+  prepared.forEach((list, s) => {
+    const sign = sides[s].sign;
+    let top = cy - heights[s] / 2;
+    for (const e of list) {
+      const leafTop = top + (e.band - e.rows * g.gap) / 2;
+      const items: Placed[] = e.shown.map((node, k) => ({ node, angle: 0, x: cx + sign * g.leafX, y: leafTop + (k + 0.5) * g.gap }));
+      branches.push({
+        section: e.section,
+        x: cx + sign * g.secX,
+        y: top + e.band / 2 + 8,
+        angle: sign === 1 ? 0 : Math.PI,
+        color: colorOf(e.section),
+        items,
+        total: e.all.length,
+        more: e.more,
+        moreY: leafTop + (e.shown.length + 0.5) * g.gap,
+      });
+      top += e.band;
+    }
+  });
+  branches.sort((a, b) => a.section.position - b.section.position);
+  return { branches, w, h };
+}
+
+const layout = (nodes: CaseNode[], filter: "all" | CaseNodeStatus, mode: Mode): World => (mode === "radial" ? radial(nodes, filter) : columns(nodes, filter, mode));
+
+/** How far the lawyer moved each thing from where the layout puts it. Kept as a distance, not a position, so a change to the layout (or new items) never throws old moves out of place. */
 type Offsets = Record<string, { x: number; y: number }>;
 
-/** Where the lawyer moved things to is remembered per matter, in this browser. */
+/** What the lawyer moved is remembered per matter and per kind of board, in this browser. */
 function loadOffsets(key?: string): Offsets {
   if (!key || typeof window === "undefined") return {};
   try {
@@ -173,13 +254,22 @@ export default function CaseMap({
   /** Where to remember the positions the lawyer moved things to. */
   storageKey?: string;
 }) {
-  const base = useMemo(() => layout(nodes, filter), [nodes, filter]);
-  const [offsets, setOffsets] = useState<Offsets>(() => loadOffsets(storageKey));
+  const mode: Mode = compact ? "radial" : small ? "small" : "full";
+  const world = useMemo(() => layout(nodes, filter, mode), [nodes, filter, mode]);
+  const base = world.branches;
+  const worldW = world.w;
+  const worldH = world.h;
+  const cx = worldW / 2;
+  const cy = worldH / 2;
+  const geo = mode === "radial" ? null : GEO[mode];
+  // The "v3" is the format: moves saved by earlier versions were absolute positions and are not read.
+  const key = storageKey ? `${storageKey}.v3.${mode}` : undefined;
+  const [offsets, setOffsets] = useState<Offsets>(() => loadOffsets(key));
   const branches = useMemo(
     () =>
       base.map((b) => {
         const s = offsets[b.section.id];
-        return { ...b, x: s?.x ?? b.x, y: s?.y ?? b.y, items: b.items.map((p) => ({ ...p, ...(offsets[p.node.id] ?? {}) })) };
+        return { ...b, x: b.x + (s?.x ?? 0), y: b.y + (s?.y ?? 0), items: b.items.map((p) => ({ ...p, x: p.x + (offsets[p.node.id]?.x ?? 0), y: p.y + (offsets[p.node.id]?.y ?? 0) })) };
       }),
     [base, offsets],
   );
@@ -190,13 +280,21 @@ export default function CaseMap({
   /** True from the first real movement of a drag until the next press, so the click that ends a drag does not select. */
   const moved = useRef(false);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
 
   const save = (next: Offsets) => {
     setOffsets(next);
-    if (!storageKey) return;
+    if (!key) return;
     try {
-      if (Object.keys(next).length) window.localStorage.setItem(storageKey, JSON.stringify(next));
-      else window.localStorage.removeItem(storageKey);
+      if (Object.keys(next).length) window.localStorage.setItem(key, JSON.stringify(next));
+      else window.localStorage.removeItem(key);
     } catch {
       /* the layout just is not remembered */
     }
@@ -206,15 +304,22 @@ export default function CaseMap({
   const related = new Set<string>(selected ? [selected.id, ...selected.links.map((l) => l.to), ...nodes.filter((n) => n.links.some((l) => l.to === selected.id)).map((n) => n.id)] : []);
   const dim = (id: string) => (selected && !related.has(id) && selected.kind !== "section" ? 0.3 : 1);
 
-  const zoom = (factor: number) => setView((v) => ({ ...v, k: Math.min(2.5, Math.max(0.6, v.k * factor)) }));
-  const box = { w: W / view.k, h: H / view.k };
-  const viewBox = `${CX - box.w / 2 + view.x} ${CY - box.h / 2 + view.y} ${box.w} ${box.h}`;
-  const big = compact || small;
-  const rs = compact ? 1.5 : small ? 1.7 : 1; // nodes are drawn larger in the preview so they stay visible when scaled down
-  /** Map units per screen pixel (the picture is letterboxed, so the smaller side decides). */
+  const zoom = (factor: number) => setView((v) => ({ ...v, k: Math.min(2.5, Math.max(0.5, v.k * factor)) }));
+  // The preview shows the whole board. The readable boards fit the width (so text keeps its size) and scroll down by dragging.
+  const boxW = compact ? worldW : worldW / view.k;
+  const aspect = size.w && size.h ? size.h / size.w : worldH / worldW;
+  const boxH = compact ? worldH : boxW * aspect;
+  const top = compact ? 0 : worldH > boxH ? 0 : (worldH - boxH) / 2;
+  const viewBox = compact ? `0 0 ${worldW} ${worldH}` : `${cx - boxW / 2 + view.x} ${top + view.y} ${boxW} ${boxH}`;
+  /** Screen pixels per map unit. */
+  const ppu = size.w && size.h ? Math.min(size.w / boxW, size.h / boxH) : 0.6;
+  // The preview has no room for fixed-size text, so its text is sized in screen pixels; the readable boards use the layout's own sizes.
+  const t = (px: number) => (compact ? px / ppu : px);
+  const rs = compact ? Math.max(1.5, t(5) / 10) : mode === "small" ? 1.15 : 1;
+  /** Map units per screen pixel. */
   const unitsPerPixel = () => {
     const rect = svgRef.current?.getBoundingClientRect();
-    return rect && rect.width && rect.height ? 1 / Math.min(rect.width / box.w, rect.height / box.h) : 1;
+    return rect && rect.width ? boxW / rect.width : 1;
   };
 
   /** Dragging an item moves it; dragging a branch moves it together with its items. */
@@ -222,7 +327,7 @@ export default function CaseMap({
     if (compact) return;
     e.stopPropagation();
     moved.current = false;
-    move.current = { px: e.clientX, py: e.clientY, from: Object.fromEntries(ids.map((i) => [i.id, { x: i.x, y: i.y }])), start: offsets, last: null };
+    move.current = { px: e.clientX, py: e.clientY, from: Object.fromEntries(ids.map((i) => [i.id, offsets[i.id] ?? { x: 0, y: 0 }])), start: offsets, last: null };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const doMove = (e: React.PointerEvent) => {
@@ -261,7 +366,7 @@ export default function CaseMap({
     >
       <svg
         ref={svgRef}
-        viewBox={compact ? `0 0 ${W} ${H}` : viewBox}
+        viewBox={viewBox}
         role="group"
         aria-label={`Case map of ${title}`}
         className={`size-full touch-none select-none ${compact ? "" : "cursor-grab active:cursor-grabbing"}`}
@@ -291,8 +396,8 @@ export default function CaseMap({
         {/* Branches, drawn in the section's marker colour */}
         {branches.map((b) => (
           <g key={`edges-${b.section.id}`} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={selected ? 0.6 : 1}>
-            <path d={penLine(CX, CY, b.x, b.y, `${b.section.id}-a`, 0.1)} stroke={b.color} strokeWidth={4.5} opacity={0.85} />
-            <path d={penLine(CX, CY, b.x, b.y, `${b.section.id}-b`, 0.1)} stroke={b.color} strokeWidth={1.5} opacity={0.45} />
+            <path d={penLine(cx, cy, b.x, b.y, `${b.section.id}-a`, 0.1)} stroke={b.color} strokeWidth={4.5} opacity={0.85} />
+            <path d={penLine(cx, cy, b.x, b.y, `${b.section.id}-b`, 0.1)} stroke={b.color} strokeWidth={1.5} opacity={0.45} />
             {b.items.map((p) => (
               <path key={p.node.id} d={penLine(b.x, b.y, p.x, p.y, `e-${p.node.id}`, 0.12)} stroke={b.color} strokeWidth={2.4} opacity={0.75 * dim(p.node.id)} />
             ))}
@@ -307,8 +412,8 @@ export default function CaseMap({
               const z = placed.get(l.to);
               if (!a || !z) return null;
               const active = selected && (selected.id === n.id || selected.id === l.to);
-              const mx = (a.x + z.x) / 2 + (CX - (a.x + z.x) / 2) * 0.35;
-              const my = (a.y + z.y) / 2 + (CY - (a.y + z.y) / 2) * 0.35;
+              const mx = (a.x + z.x) / 2 + (cx - (a.x + z.x) / 2) * 0.35;
+              const my = (a.y + z.y) / 2 + (cy - (a.y + z.y) / 2) * 0.35;
               return (
                 <path
                   key={`${n.id}-${l.to}-${l.relation}`}
@@ -361,32 +466,68 @@ export default function CaseMap({
                   strokeLinecap="round"
                   strokeDasharray={p.node.status === "proposed" ? "5 6" : undefined}
                 />
-                {!compact && (!small || isSel) && (
-                  <text
-                    x={p.x + (right ? 22 * rs : -22 * rs)}
-                    y={p.y + 5 * rs}
-                    textAnchor={right ? "start" : "end"}
-                    fontSize={small ? 34 : isSel ? 22 : 18}
-                    fontWeight={isSel ? 700 : 500}
-                    fill={INK}
-                    style={{ fontFamily: HAND }}
-                  >
-                    {clip(p.node.title, small ? 24 : isSel ? 40 : 22)}
-                  </text>
-                )}
+                {geo && (() => {
+                  const lines = wrap(p.node.title, geo.chars);
+                  const x = p.x + (right ? 18 * rs : -18 * rs);
+                  return (
+                    <text
+                      x={x}
+                      y={p.y + 5 - (lines.length - 1) * (geo.font * 0.55)}
+                      textAnchor={right ? "start" : "end"}
+                      fontSize={geo.font}
+                      fontWeight={isSel ? 700 : 500}
+                      fill={isSel ? "#ffffff" : INK}
+                      stroke={HALO}
+                      strokeWidth={3}
+                      paintOrder="stroke"
+                      strokeLinejoin="round"
+                      style={{ fontFamily: SANS }}
+                    >
+                      {lines.map((line, i) => (
+                        <tspan key={i} x={x} dy={i === 0 ? 0 : geo.font * 1.1}>
+                          {line}
+                        </tspan>
+                      ))}
+                    </text>
+                  );
+                })()}
               </g>
             );
           }),
         )}
 
+        {/* A long section shows its first items; the rest are counted */}
+        {geo &&
+          branches
+            .filter((b) => b.more > 0)
+            .map((b) => {
+              const right = (b.items[0]?.x ?? b.x) >= b.x;
+              const x = (b.items[0]?.x ?? b.x) + (right ? 18 : -18);
+              return (
+                <text
+                  key={`more-${b.section.id}`}
+                  x={x}
+                  y={b.moreY + 5}
+                  textAnchor={right ? "start" : "end"}
+                  fontSize={geo.font - 1}
+                  fill={b.color}
+                  className="cursor-pointer"
+                  style={{ fontFamily: SANS }}
+                  onClick={() => onSelect(b.section.id)}
+                >
+                  +{b.more} more
+                </text>
+              );
+            })}
+
         {/* Sections: circled and highlighted, with the name underlined */}
         {branches.map((b) => {
           const isSel = selectedId === b.section.id;
-          const r = (isSel ? 42 : 36) * (big ? 1.25 : 1);
+          const r = geo ? geo.r + (isSel ? 4 : 0) : Math.max((isSel ? 42 : 36) * 1.25, t(isSel ? 18 : 15));
           const name = SHORT[b.section.title] ?? b.section.title;
-          const above = b.y < CY - 20; // the name goes on the outer side, away from the lines to the centre
-          const size = big ? 36 : 24;
-          const half = Math.min(150, name.length * size * 0.24);
+          const above = geo ? true : b.y < cy - 20; // the name goes on the outer side, away from the lines to the centre
+          const size = geo ? geo.font : t(14);
+          const half = Math.min(geo ? 70 : t(60), name.length * size * 0.3);
           return (
             <g
               key={b.section.id}
@@ -409,26 +550,32 @@ export default function CaseMap({
               <circle cx={b.x} cy={b.y} r={r + 8} fill="transparent" />
               <path d={penCircle(b.x, b.y, r, `s-${b.section.id}`)} fill={b.color} fillOpacity={0.14} stroke={b.color} strokeWidth={isSel ? 5 : 3.6} strokeLinecap="round" strokeLinejoin="round" />
               {isSel && <path d={penCircle(b.x, b.y, r + 7, `s2-${b.section.id}`)} fill="none" stroke={b.color} strokeWidth={2} strokeLinecap="round" opacity={0.6} />}
-              <text x={b.x} y={b.y + (big ? 12 : 9)} textAnchor="middle" fontSize={big ? 36 : 28} fontWeight={700} fill={INK} style={{ fontFamily: HAND }}>
+              <text x={b.x} y={b.y + t(6)} textAnchor="middle" fontSize={t(17)} fontWeight={700} fill={INK} style={{ fontFamily: SANS }}>
                 {b.total}
               </text>
-              <text x={b.x} y={above ? b.y - r - size * 0.45 : b.y + r + size * 0.95} textAnchor="middle" fontSize={size} fontWeight={700} fill={b.color} style={{ fontFamily: HAND }}>
+              <text x={b.x} y={above ? b.y - r - (geo ? 10 : size * 0.5) : b.y + r + size * 1.05} textAnchor="middle" fontSize={size} fontWeight={700} fill={b.color} stroke={HALO} strokeWidth={t(3)} paintOrder="stroke" strokeLinejoin="round" style={{ fontFamily: SANS }}>
                 {name}
               </text>
-              <path d={penLine(b.x - half, above ? b.y - r - size * 0.3 : b.y + r + size * 1.15, b.x + half, above ? b.y - r - size * 0.3 : b.y + r + size * 1.15, `u-${b.section.id}`, 0.05)} fill="none" stroke={b.color} strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+              <path d={penLine(b.x - half, above ? b.y - r - (geo ? 6 : size * 0.3) : b.y + r + size * 1.3, b.x + half, above ? b.y - r - (geo ? 6 : size * 0.3) : b.y + r + size * 1.3, `u-${b.section.id}`, 0.05)} fill="none" stroke={b.color} strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
             </g>
           );
         })}
 
         {/* The matter, in highlighter */}
-        <g>
-          <path d={penCircle(CX, CY, big ? 70 : 60, "centre-fill")} fill="#fde047" fillOpacity={0.2} stroke="none" />
-          <path d={penCircle(CX, CY, big ? 70 : 60, "centre")} fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" />
-          <path d={penCircle(CX, CY, big ? 76 : 66, "centre-2")} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" opacity={0.5} />
-          <text x={CX} y={CY + 6} textAnchor="middle" fontSize={big ? 30 : 24} fontWeight={700} fill={INK} style={{ fontFamily: HAND }}>
-            {clip(title, big ? 12 : 16)}
-          </text>
-        </g>
+        {(() => {
+          const cr = geo ? (mode === "small" ? 40 : 56) : Math.min(85, Math.max(70, t(24)));
+          const chars = geo ? Math.floor((2 * cr - 12) / 7.4) : Math.max(6, Math.floor((2 * cr * ppu - 10) / 7.6));
+          return (
+            <g>
+              <path d={penCircle(cx, cy, cr, "centre-fill")} fill="#fde047" fillOpacity={0.2} stroke="none" />
+              <path d={penCircle(cx, cy, cr, "centre")} fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" />
+              <path d={penCircle(cx, cy, cr + 6, "centre-2")} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" opacity={0.5} />
+              <text x={cx} y={cy + t(4.5)} textAnchor="middle" fontSize={t(13)} fontWeight={700} fill={INK} style={{ fontFamily: SANS }}>
+                {clip(title, chars)}
+              </text>
+            </g>
+          );
+        })()}
       </svg>
 
       {!compact && (
@@ -449,7 +596,7 @@ export default function CaseMap({
 
 /** What the colours and outlines mean. */
 export function MapLegend() {
-  const kinds: CaseNodeKind[] = ["party", "fact", "event", "issue", "law", "argument", "evidence", "question"];
+  const kinds: CaseNodeKind[] = ["party", "fact", "allegation", "event", "issue", "law", "argument", "evidence", "question"];
   return (
     <div className="space-y-3 text-[12px] text-foreground/70">
       <div className="flex flex-wrap gap-x-3 gap-y-1.5">

@@ -7,6 +7,7 @@ import {
   createCaseNode,
   fetchCaseNodes,
   importCaseNodes,
+  researchCaseArguments,
   fetchCaseAnalysis,
   attachFilesToMatter,
   buildCaseFileStep,
@@ -84,6 +85,12 @@ export async function deleteCaseNode(matterId: string, nodeId: string) {
 export async function importCaseNodesFromPapers(matterId: string) {
   await caller();
   return importCaseNodes(matterId);
+}
+
+/** The research agent links the arguments to the facts, evidence and law behind them. */
+export async function researchArguments(matterId: string, all = false) {
+  await caller();
+  return researchCaseArguments(matterId, all);
 }
 
 // ---------- Case analysis ----------

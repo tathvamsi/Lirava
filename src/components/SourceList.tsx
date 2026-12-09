@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, FileText, Network } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
 import type { Citation } from "@/lib/types";
 
 /**
@@ -8,7 +8,10 @@ import type { Citation } from "@/lib/types";
  * chat (the same numbers appear inline in the answer); without a handler, document chips link to the file at
  * the page it came from and statute chips are listed with their act and section.
  */
-export function SourceList({ citations, onOpen }: { citations: Citation[]; onOpen?: (citation: Citation) => void }) {
+export function SourceList({ citations: all, onOpen }: { citations: Citation[]; onOpen?: (citation: Citation) => void }) {
+  // Items from the case tree (a name, a date) are not sources a lawyer would check, so they are not listed here; the numbers
+  // in the answer still open them.
+  const citations = all.filter((c) => c.kind !== "case");
   if (!citations.length) return null;
 
   return (
@@ -19,8 +22,8 @@ export function SourceList({ citations, onOpen }: { citations: Citation[]; onOpe
       <ul className="flex flex-wrap gap-2">
         {citations.map((c) => {
           const isDocument = c.kind === "document";
-          const Icon = isDocument ? FileText : c.kind === "case" ? Network : BookOpen;
-          const text = isDocument ? `${c.name}, ${c.unit === "page" ? "p." : "s."} ${c.page}` : c.kind === "case" ? c.title : [c.title, c.section].filter(Boolean).join(", ");
+          const Icon = isDocument ? FileText : BookOpen;
+          const text = isDocument ? `${c.name}, ${c.unit === "page" ? "p." : "s."} ${c.page}` : [c.title, c.section].filter(Boolean).join(", ");
           const body = (
             <>
               <span className="font-mono text-[10px] text-brand-readable">{c.label}</span>

@@ -115,7 +115,7 @@ export type MatterIntake = {
   urgency: "routine" | "soon" | "urgent";
   deadline: string;
 };
-export type CaseNodeKind = "section" | "party" | "fact" | "event" | "issue" | "law" | "argument" | "evidence" | "question" | "note";
+export type CaseNodeKind = "section" | "party" | "fact" | "event" | "issue" | "law" | "argument" | "allegation" | "evidence" | "question" | "note";
 export type CaseNodeStatus = "proposed" | "confirmed" | "disputed";
 export type CaseNodeRelation = "supports" | "contradicts" | "cites";
 /** One item of a matter's case knowledge tree. Sections are the top level; everything else hangs under one. */
@@ -130,7 +130,7 @@ export type CaseNode = {
   sources: Array<{ documentId?: string; name?: string; page?: number; quote?: string }>;
   links: Array<{ to: string; relation: CaseNodeRelation }>;
   status: CaseNodeStatus;
-  origin: "lawyer" | "document";
+  origin: "lawyer" | "document" | "research";
   position: number;
   createdAt: number;
   updatedAt: number;

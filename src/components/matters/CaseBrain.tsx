@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { Check, FileText, Link2, Maximize2, Network, Plus, Sparkles, Trash2, X } from "lucide-react";
-import { addCaseNode, deleteCaseNode, editCaseNode, importCaseNodesFromPapers, listCaseNodes } from "@/app/actions";
+import { addCaseNode, deleteCaseNode, editCaseNode, importCaseNodesFromPapers, listCaseNodes, researchArguments } from "@/app/actions";
 import type { CaseNode, CaseNodeInput, CaseNodeKind, CaseNodeRelation, CaseNodeStatus } from "@/lib/types";
 import type { ViewedDocument } from "./../chat/DocumentViewer";
 import CaseMap, { MapLegend } from "./CaseMap";
+import { ArgumentTree, CaseList } from "./CaseViews";
 
 // Opened on demand, so it is not part of the matter page's first load.
 const DocumentViewer = dynamic(() => import("../chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
@@ -19,6 +20,7 @@ const KIND_LABEL: Record<CaseNodeKind, string> = {
   issue: "Issue",
   law: "Law",
   argument: "Argument",
+  allegation: "Allegation",
   evidence: "Evidence",
   question: "Question",
   note: "Note",
@@ -28,6 +30,7 @@ const KIND_LABEL: Record<CaseNodeKind, string> = {
 const KINDS_FOR: Record<string, CaseNodeKind[]> = {
   Parties: ["party", "note"],
   Facts: ["fact", "note"],
+  Allegations: ["allegation", "note"],
   Chronology: ["event", "note"],
   Issues: ["issue", "note"],
   "Law and authorities": ["law", "note"],
@@ -73,9 +76,12 @@ export default function CaseBrain({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [researching, setResearching] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | CaseNodeStatus>("all");
+  // The list is the way in: it reads best. The argument tree shows how well the case stands; the map is the overview.
+  const [view, setView] = useState<"list" | "arguments" | "map">("list");
 
   useEffect(() => {
     let active = true;
@@ -126,6 +132,32 @@ export default function CaseBrain({
     setNote(result.added ? `${result.added} item${result.added === 1 ? "" : "s"} added from the papers. Confirm or dispute each one.` : "Nothing new to add. Add items yourself, or upload papers so the case file can read them.");
   }
 
+  /** The research agent links the arguments to what backs them. It also runs by itself after papers are read; this is for asking again. */
+  async function research() {
+    setResearching(true);
+    setError(null);
+    try {
+      const result = await researchArguments(matterId, true);
+      setNodes(result.nodes);
+      const bits = [
+        result.drafted ? `drafted ${result.drafted} new ${result.drafted === 1 ? "argument" : "arguments"} to review` : "",
+        result.linked ? `added ${result.linked} ${result.linked === 1 ? "link" : "links"}` : "",
+        result.law ? `found ${result.law} law ${result.law === 1 ? "item" : "items"} to review` : "",
+      ].filter(Boolean);
+      setNote(
+        result.needsSide
+          ? "Say which side we act for first (on the matter page), and Lirava will draft the arguments for it."
+          : bits.length
+            ? `Lirava ${bits.join(", ")}.`
+            : "Nothing new to add. The arguments already cover what the case shows.",
+      );
+    } catch {
+      setError("The research agent could not finish. Please try again.");
+    } finally {
+      setResearching(false);
+    }
+  }
+
   const edit = (node: CaseNode) => async (input: CaseNodeInput) => {
     const next = await run(() => editCaseNode(matterId, node.id, input), "We could not save that change.");
     if (next) replace(next);
@@ -143,7 +175,7 @@ export default function CaseBrain({
     <>
               {!selected && (
                 <div className="space-y-4">
-                  <p className="text-[13.5px] text-foreground/70">Pick a branch or a dot to see it here. Drag the map to move around and scroll to zoom.</p>
+                  <p className="text-[13.5px] text-foreground/70">Pick an item to see its details, sources and links here.</p>
                   <MapLegend />
                 </div>
               )}
@@ -185,6 +217,45 @@ export default function CaseBrain({
     </>
   );
 
+  const viewBar = (
+    <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+      <div role="tablist" aria-label="View" className="flex gap-1">
+        {([["list", "List"], ["arguments", "Arguments"], ["map", "Map"]] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+            className={`h-8 rounded-lg px-3 text-[12.5px] transition-colors ${view === id ? "bg-highlight font-medium text-foreground" : "text-muted hover:text-foreground"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="field ml-auto h-8 text-[12px]">
+        <option value="all">All items</option>
+        <option value="proposed">To review{proposed ? ` (${proposed})` : ""}</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="disputed">Disputed</option>
+      </select>
+    </div>
+  );
+
+  /** The chosen view, filling the space it is given. */
+  const viewBody = (small: boolean, onPick: (id: string) => void) =>
+    nodes === null ? null : view === "map" ? (
+      <CaseMap small={small} storageKey={`lirava.map.${matterId}`} title={matterTitle} nodes={nodes} selectedId={selectedId} onSelect={onPick} filter={filter} />
+    ) : (
+      <div className="soli-chat-scrollbar absolute inset-0 overflow-y-auto">
+        {view === "list" ? (
+          <CaseList nodes={nodes} filter={filter} selectedId={selectedId} onSelect={onPick} onOpenDocument={openDoc} onFilter={setFilter} onShowArguments={() => setView("arguments")} />
+        ) : (
+          <ArgumentTree nodes={nodes} selectedId={selectedId} busy={busy} researching={researching} onResearch={() => void research()} onSelect={onPick} onOpenDocument={openDoc} onLink={async (node, links) => edit(node)({ links })} />
+        )}
+      </div>
+    );
+
   const expandedView = nodes === null ? null : (
 
         <div role="dialog" aria-modal="true" aria-label="Case tree" className="fixed inset-0 z-50 flex flex-col bg-background">
@@ -194,12 +265,6 @@ export default function CaseBrain({
             </h2>
             <span className="text-[12.5px] text-foreground/55">{total} items{proposed ? ` · ${proposed} to review` : ""}</span>
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="field h-9 text-[12px]">
-                <option value="all">All items</option>
-                <option value="proposed">To review{proposed ? ` (${proposed})` : ""}</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="disputed">Disputed</option>
-              </select>
               <button type="button" disabled={busy} onClick={() => void readPapers()} className="btn-secondary inline-flex h-9 items-center gap-2 px-3 text-[12px]">
                 <Sparkles className="size-3.5" /> Read from papers
               </button>
@@ -212,8 +277,9 @@ export default function CaseBrain({
           {note && <p role="status" className="mx-5 mt-3 rounded-xl bg-highlight px-4 py-3 text-[13px] text-foreground/80">{note}</p>}
 
           <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <div className="relative min-h-[320px] border-b border-border lg:border-r lg:border-b-0">
-              <CaseMap storageKey={`lirava.map.${matterId}`} title={matterTitle} nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} filter={filter} />
+            <div className="flex min-h-[320px] min-w-0 flex-col border-b border-border lg:border-r lg:border-b-0">
+              {viewBar}
+              <div className="relative min-h-0 flex-1">{viewBody(false, setSelectedId)}</div>
             </div>
             <aside aria-label="Details" className="soli-chat-scrollbar min-h-0 overflow-y-auto p-5">
               {detail}
@@ -227,23 +293,23 @@ export default function CaseBrain({
     const sections = (nodes ?? []).filter((n) => n.kind === "section").sort((a, b) => a.position - b.position);
     const target = sections.find((x) => x.id === addTo) ?? sections[0] ?? null;
     return (
-      <section aria-label="Case map" className="relative flex min-h-0 flex-1 flex-col">
+      <section aria-label="Case tree" className="relative flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 px-4 py-3">
           <p className="min-w-0 flex-1 truncate text-[12.5px] text-foreground/60">
-            {nodes === null ? "Loading…" : total === 0 ? "Nothing on the map yet." : `${total} ${total === 1 ? "item" : "items"}${proposed ? ` · ${proposed} to review` : ""}`}
+            {nodes === null ? "Loading…" : total === 0 ? "Nothing here yet." : `${total} ${total === 1 ? "item" : "items"}${proposed ? ` · ${proposed} to review` : ""}`}
           </p>
           <button type="button" disabled={nodes === null || sections.length === 0} onClick={() => { setSelectedId(null); setAdding(true); }} className="btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12px]">
             <Plus className="size-3.5" /> Add
           </button>
-          <button type="button" onClick={() => setExpanded(true)} disabled={nodes === null} aria-label="Open the map full screen" title="Full screen" className="btn-quiet size-8 p-0">
+          <button type="button" onClick={() => setExpanded(true)} disabled={nodes === null} aria-label="Open full screen" title="Full screen" className="btn-quiet size-8 p-0">
             <Maximize2 className="size-4" />
           </button>
         </div>
         {error && <p role="alert" className="px-4 pb-2 text-[13px] text-red-300">{error}</p>}
+        {note && <p role="status" className="mx-4 mb-2 rounded-xl bg-highlight px-3 py-2 text-[12.5px] text-foreground/80">{note}</p>}
+        {viewBar}
         <div className="relative min-h-0 flex-1">
-          {nodes !== null && (
-            <CaseMap small storageKey={`lirava.map.${matterId}`} title={matterTitle} nodes={nodes} selectedId={selectedId} onSelect={(id) => { setAdding(false); setSelectedId(id); }} />
-          )}
+          {viewBody(true, (id) => { setAdding(false); setSelectedId(id); })}
           {(selected || adding) && (
             <div className="soli-chat-scrollbar absolute inset-x-0 bottom-0 z-10 max-h-[62%] overflow-y-auto rounded-t-2xl border-t border-border bg-background p-4 shadow-elevated">
               <button type="button" onClick={() => { setSelectedId(null); setAdding(false); }} aria-label="Close" className="btn-quiet absolute right-2 top-2 size-8 p-0">
@@ -251,7 +317,7 @@ export default function CaseBrain({
               </button>
               {adding ? (
                 <div className="space-y-3 pr-8">
-                  <h3 className="font-serif text-lg">Add to the case map</h3>
+                  <h3 className="font-serif text-lg">Add to the case</h3>
                   <label className="block text-[12.5px] text-muted">
                     Where does it belong?
                     <select value={target?.id ?? ""} onChange={(e) => setAddTo(e.target.value)} className="field mt-1 h-9 w-full text-[13px]">
@@ -317,6 +383,7 @@ export default function CaseBrain({
             nodes={nodes}
             onSelect={(id) => {
               setSelectedId(id);
+              setView("map");
               setExpanded(true);
             }}
             compact
