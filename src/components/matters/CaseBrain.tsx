@@ -182,7 +182,8 @@ export default function CaseBrain({
               {!selected && (
                 <div className="space-y-4">
                   <p className="text-[13.5px] text-foreground/70">Pick an item to see its details, sources and links here.</p>
-                  <MapLegend />
+                  {/* The colour key only explains the map, so it shows on the Map tab alone. */}
+                  {view === "map" && <MapLegend />}
                 </div>
               )}
               {selected && selected.kind === "section" && (
@@ -282,8 +283,8 @@ export default function CaseBrain({
           {error && <p role="alert" className="px-5 pt-3 text-[13px] text-red-300">{error}</p>}
           {note && <p role="status" className="mx-5 mt-3 rounded-xl bg-highlight px-4 py-3 text-[13px] text-foreground/80">{note}</p>}
 
-          <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <div className="flex min-h-[320px] min-w-0 flex-col border-b border-border lg:border-r lg:border-b-0">
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-none">
+            <div className="flex min-h-0 min-w-0 flex-col border-b border-border lg:border-r lg:border-b-0">
               {viewBar}
               <div className="relative min-h-0 flex-1">{viewBody(false, setSelectedId)}</div>
             </div>
