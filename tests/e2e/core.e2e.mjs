@@ -326,7 +326,7 @@ try {
     const res = await bobPage.request.get(`${WEB}/api/conversations/${convId}`);
     assert(res.status() === 404, `Bob got ${res.status()} for Alice's chat`);
     assert(((await res.json()).messages || []).length === 0, "Bob received messages");
-    await bobPage.goto(`${WEB}/vakil/soli_master?c=${convId}`);
+    await bobPage.goto(`${WEB}/vakil/lirava_master?c=${convId}`);
     await sleep(2500);
     assert((await bobPage.getByText("I'm Lirava", { exact: false }).count()) === 0, "Alice's greeting is visible to Bob");
     assert(bobPage.errors.length === 0, `Bob's page had errors: ${bobPage.errors.join(" | ")}`);

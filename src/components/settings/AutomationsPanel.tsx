@@ -324,7 +324,7 @@ export default function AutomationsPanel() {
                               {STATUS_LABEL[r.status]}
                             </span>
                             {r.conversationId && (
-                              <Link href={`/vakil/soli_master?c=${encodeURIComponent(r.conversationId)}`} onClick={closeSettings} className="ml-auto text-brand-readable hover:underline">
+                              <Link href={`/vakil/lirava_master?c=${encodeURIComponent(r.conversationId)}`} onClick={closeSettings} className="ml-auto text-brand-readable hover:underline">
                                 Open chat
                               </Link>
                             )}

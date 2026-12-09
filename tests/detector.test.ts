@@ -91,7 +91,7 @@ Key Points of the case are set out below as part of the facts.
 });
 
 test("a reply that only talks about petitions and agreements is not turned into a document", () => {
-  const answer = `I'm Soli Master, your lead counsel. Here is what I'm good with:
+  const answer = `I'm Lirava Master, your lead counsel. Here is what I'm good with:
 
 - **Drafting:** petitions under Section 482, bail applications, a statutory demand notice under Section 138, and agreements with clauses on confidentiality and termination.
 - **Research:** statutes and precedents, with sections and ratios.
