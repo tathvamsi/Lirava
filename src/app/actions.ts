@@ -99,6 +99,17 @@ export async function getCaseAnalysis(matterId: string) {
   return fetchCaseAnalysis(matterId);
 }
 
+/** The case panel's three reads in one trip: server actions queue one behind another, so asking separately would wait three times. */
+export async function getCasePanelData(matterId: string) {
+  await caller();
+  const [analysis, file, nodes] = await Promise.all([
+    fetchCaseAnalysis(matterId).catch(() => null),
+    fetchMatterFile(matterId).catch(() => null),
+    fetchCaseNodes(matterId).catch(() => null),
+  ]);
+  return { analysis, file, nodes };
+}
+
 /** Reads the matter's papers for a short while. Call again while the analysis says the case file is "building". */
 export async function analyseCaseDocuments(matterId: string, restart = false, retryFailed = false) {
   await caller();

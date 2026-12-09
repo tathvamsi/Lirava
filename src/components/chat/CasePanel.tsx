@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BookOpen, CalendarClock, ChevronDown, ExternalLink, FileText, Network, ScrollText, ShieldAlert, X } from "lucide-react";
-import { getCaseAnalysis, getMatterFile, listCaseNodes } from "@/app/actions";
+import { getCasePanelData } from "@/app/actions";
 import { setActiveArtifact, useStore } from "@/lib/store";
 import type { CaseAnalysis, CaseNode, Citation, Matter, MatterEvent, MatterStage, Message } from "@/lib/types";
 
@@ -136,14 +136,14 @@ export function CasePanel({
       .then((r) => (r.ok ? r.json() : { documents: [] }))
       .then((d: { documents?: MatterDocument[] }) => active && setDocuments(d.documents ?? []))
       .catch(() => active && setDocuments([]));
-    getCaseAnalysis(matterId)
-      .then((a) => active && setAnalysis(a))
-      .catch(() => undefined);
-    getMatterFile(matterId)
-      .then((f) => active && setFile(f))
-      .catch(() => undefined);
-    listCaseNodes(matterId)
-      .then((list) => active && setNodes(list))
+    getCasePanelData(matterId)
+      .then(({ analysis: a, file: f, nodes: list }) => {
+        if (!active) return;
+        if (a) setAnalysis(a);
+        if (f) setFile(f);
+        setNodes(list ?? []);
+        if (!list) setFailed(true);
+      })
       .catch(() => {
         if (active) {
           setNodes([]);

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Check, ClipboardCheck, FileText, MessageSquare, Milestone, PenLine, Scale } from "lucide-react";
 import type { Matter, MatterEvent, MatterStage } from "@/lib/types";
 import { timeAgo } from "@/lib/status";
@@ -59,7 +59,7 @@ export default function CaseFile({
             return (
               <li key={item.id} aria-current={current ? "step" : undefined} className="min-w-0">
                 <div className="relative h-1 overflow-hidden rounded-[999px] bg-highlight">
-                  <motion.div
+                  <m.div
                     className="absolute inset-y-0 left-0 rounded-[999px] bg-brand"
                     initial={reduce ? false : { width: 0 }}
                     animate={{ width: done || current ? "100%" : "0%" }}
@@ -77,7 +77,7 @@ export default function CaseFile({
       {/* Needs the person */}
       <AnimatePresence initial={false}>
         {open.length > 0 && (
-          <motion.section
+          <m.section
             key="needs-you"
             aria-label="Waiting for you"
             initial={reduce ? false : { opacity: 0, height: 0 }}
@@ -95,7 +95,7 @@ export default function CaseFile({
                 <Checkpoint key={event.id} event={event} chatHref={chatHref(event.conversationId ?? "")} onAnswer={onAnswer} />
               ))}
             </div>
-          </motion.section>
+          </m.section>
         )}
       </AnimatePresence>
 
@@ -113,7 +113,7 @@ export default function CaseFile({
           </button>
           <AnimatePresence initial={false}>
             {briefOpen && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+              <m.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
                 <div className="space-y-4 px-4 pt-4 text-[14px] leading-relaxed text-foreground/85">
                   <p className="whitespace-pre-wrap">{intake.brief}</p>
                   {intake.oppositeParty && <p><span className="text-foreground/55">Against: </span>{intake.oppositeParty}</p>}
@@ -126,7 +126,7 @@ export default function CaseFile({
                     </ul>
                   )}
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
         </section>
@@ -188,7 +188,7 @@ function TimelineItem({ event, href, index }: { event: MatterEvent; href: string
   const waiting = event.type === "checkpoint" && event.status === "open";
   const resolved = event.type === "checkpoint" && event.status && event.status !== "open";
   return (
-    <motion.li
+    <m.li
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE, delay: Math.min(index, 8) * 0.04 }}
@@ -210,7 +210,7 @@ function TimelineItem({ event, href, index }: { event: MatterEvent; href: string
           <MessageSquare className="size-3.5" strokeWidth={1.75} /> Open the chat
         </Link>
       )}
-    </motion.li>
+    </m.li>
   );
 }
 
@@ -242,9 +242,9 @@ function Checkpoint({ event, chatHref, onAnswer }: { event: MatterEvent; chatHre
       )}
       <AnimatePresence initial={false}>
         {asking && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="overflow-hidden">
+          <m.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="overflow-hidden">
             <textarea className="field mt-3 min-h-[84px] w-full resize-y" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should counsel change or look at again?" aria-label="What should change" autoFocus />
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
       {error && <p role="alert" className="mt-2 text-[13px] text-destructive">{error}</p>}

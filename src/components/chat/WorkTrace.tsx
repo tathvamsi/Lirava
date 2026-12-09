@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentType } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 export type TraceRow = { id: string; label: string; detail: string; Icon: ComponentType<{ className?: string; strokeWidth?: number }> };
@@ -14,16 +14,14 @@ const WORDS = [
 
 /** A changing line for the wait: a different phrase every couple of seconds, in a shuffled order that starts somewhere new. */
 function useThinkingWord(active: boolean) {
-  const [order, setOrder] = useState<number[]>(() => WORDS.map((_, i) => i));
+  // Shuffled once per mount (this only renders after a message is sent, in the browser), so each wait starts somewhere new.
+  const [order] = useState<number[]>(() => WORDS.map((_, i) => i).sort(() => Math.random() - 0.5));
   const [at, setAt] = useState(0);
   useEffect(() => {
     if (!active) return;
-    const shuffled = WORDS.map((_, i) => i).sort(() => Math.random() - 0.5);
-    setOrder(shuffled);
-    setAt(0);
-    const timer = setInterval(() => setAt((n) => (n + 1) % shuffled.length), 2200);
+    const timer = setInterval(() => setAt((n) => (n + 1) % order.length), 2200);
     return () => clearInterval(timer);
-  }, [active]);
+  }, [active, order]);
   return WORDS[order[at] ?? 0];
 }
 
@@ -52,12 +50,12 @@ export function WorkTrace({ rows, live, seconds, queued = false }: { rows: Trace
         className="inline-flex items-center gap-1.5 text-[13px] text-muted transition-colors hover:text-foreground disabled:cursor-default disabled:hover:text-muted"
       >
         {live ? (
-          <motion.span animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}>
+          <m.span animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}>
             {queued ? (
               "Waiting for a free slot…"
             ) : (
               <AnimatePresence mode="wait" initial={false}>
-                <motion.span
+                <m.span
                   key={word}
                   className="inline-block"
                   initial={{ opacity: 0, y: 4 }}
@@ -66,10 +64,10 @@ export function WorkTrace({ rows, live, seconds, queued = false }: { rows: Trace
                   transition={{ duration: 0.25 }}
                 >
                   {word}…
-                </motion.span>
+                </m.span>
               </AnimatePresence>
             )}
-          </motion.span>
+          </m.span>
         ) : (
           <span>{seconds && seconds >= 1 ? `Worked for ${duration(seconds)}` : `Worked through ${rows.length} step${rows.length === 1 ? "" : "s"}`}</span>
         )}
@@ -78,7 +76,7 @@ export function WorkTrace({ rows, live, seconds, queued = false }: { rows: Trace
 
       <AnimatePresence initial={false}>
         {expanded && (
-          <motion.ul
+          <m.ul
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -87,7 +85,7 @@ export function WorkTrace({ rows, live, seconds, queued = false }: { rows: Trace
             aria-label="Steps"
           >
             {rows.map((row) => (
-              <motion.li
+              <m.li
                 key={row.id}
                 initial={live ? { opacity: 0, y: 8 } : false}
                 animate={{ opacity: 1, y: 0 }}
@@ -97,9 +95,9 @@ export function WorkTrace({ rows, live, seconds, queued = false }: { rows: Trace
                 <row.Icon className="size-3.5 shrink-0 text-muted" strokeWidth={1.75} />
                 <span className="shrink-0 font-semibold text-foreground">{row.label}</span>
                 {row.detail && <span className="min-w-0 truncate font-mono text-[12px] text-muted">{row.detail}</span>}
-              </motion.li>
+              </m.li>
             ))}
-          </motion.ul>
+          </m.ul>
         )}
       </AnimatePresence>
 

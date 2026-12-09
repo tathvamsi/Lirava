@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, CornerDownLeft, MessageCircleQuestion } from "lucide-react";
 import { SKIP_ANSWER, formatAnswers, parseAnswers, type ClarifyQuestion } from "@/lib/clarify";
 
@@ -140,7 +140,7 @@ export function ClarifyCard({
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
+        <m.div
           key={step}
           initial={reduce ? false : { opacity: 0, x: 14 }}
           animate={{ opacity: 1, x: 0 }}
@@ -199,7 +199,7 @@ export function ClarifyCard({
             </button>
             <AnimatePresence initial={false}>
               {otherOpen[step] && (
-                <motion.div
+                <m.div
                   initial={reduce ? false : { height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
@@ -215,11 +215,11 @@ export function ClarifyCard({
                     aria-label="Your own answer"
                     className="field mt-1 w-full"
                   />
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
 
       <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">

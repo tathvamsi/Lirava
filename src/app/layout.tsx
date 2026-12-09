@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Serif_Display, Inter, JetBrains_Mono } from "next/font/google";
 import { getSessionUser } from "@/lib/auth";
 import AppFrame from "@/components/AppFrame";
+import MotionScope from "@/components/MotionScope";
 import "./globals.css";
 
 // Only Inter is used on every page, so only it is preloaded. The serif is for court-paper documents and the mono
@@ -32,7 +33,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable} h-full`}>
       <body className="flex h-full overflow-hidden">
-        <AppFrame hasUser={Boolean(user)}>{children}</AppFrame>
+        <MotionScope>
+          <AppFrame hasUser={Boolean(user)}>{children}</AppFrame>
+        </MotionScope>
       </body>
     </html>
   );
