@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, FileText, Loader2, Plus, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Loader2, Plus, Sparkles } from "lucide-react";
 import type { CaseNode, CaseNodeKind, CaseNodeRelation, CaseNodeStatus } from "@/lib/types";
 import { KIND_COLOR } from "./CaseMap";
 
@@ -170,13 +170,61 @@ export function CaseList({
   onShowArguments: () => void;
 }) {
   const sections = useMemo(() => nodes.filter((n) => n.kind === "section").sort((a, b) => a.position - b.position), [nodes]);
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  // Which page we are on: the overview, a section, or a sub-section of it. Each is its own page with a way back.
+  const [page, setPage] = useState<{ sectionId: string; group: string | null } | null>(null);
   const toReview = nodes.filter((n) => n.kind !== "section" && n.status === "proposed").length;
   const disputed = nodes.filter((n) => n.kind !== "section" && n.status === "disputed").length;
   const unsupported = useMemo(() => unsupportedArguments(nodes).length, [nodes]);
-  const shown = sections.map((s) => ({ section: s, items: nodes.filter((n) => n.parentId === s.id && matches(n, filter)).sort((a, b) => a.position - b.position) }));
-  const anything = shown.some((x) => x.items.length > 0);
+  const itemsOf = (sectionId: string) => nodes.filter((n) => n.parentId === sectionId && matches(n, filter)).sort((a, b) => a.position - b.position);
+  const section = page ? sections.find((x) => x.id === page.sectionId) : undefined;
 
+  const back = (to: () => void, label: string) => (
+    <button type="button" onClick={to} className="mb-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] text-foreground/65 hover:bg-highlight/60 hover:text-foreground">
+      <ChevronLeft className="size-4" /> {label}
+    </button>
+  );
+
+  // A sub-section page: just its items.
+  if (page && section && page.group !== null) {
+    const group = subsections(section.title, itemsOf(section.id)).find((g) => g.label === page.group);
+    return (
+      <div className="p-3">
+        {back(() => setPage({ sectionId: section.id, group: null }), section.title)}
+        <h3 className="px-2.5 pb-1 font-serif text-[18px]">{page.group}</h3>
+        {(group?.items ?? []).map((n) => (
+          <Row key={n.id} node={n} selected={selectedId === n.id} onSelect={onSelect} onOpenDocument={onOpenDocument} />
+        ))}
+        {!group?.items.length && <p className="px-2.5 py-4 text-[12.5px] text-foreground/45">Nothing here yet.</p>}
+      </div>
+    );
+  }
+
+  // A section page: its sub-sections as cards, or its items directly when there is nothing to split.
+  if (page && section) {
+    const items = itemsOf(section.id);
+    const groups = subsections(section.title, items);
+    return (
+      <div className="p-3">
+        {back(() => setPage(null), "All sections")}
+        <h3 className="px-2.5 pb-2 font-serif text-[18px]">{section.title}</h3>
+        {items.length === 0 && <p className="px-2.5 py-4 text-[12.5px] text-foreground/45">{filter === "all" ? "Nothing here yet." : "Nothing matches this filter."}</p>}
+        {groups.length === 1 && !groups[0].label
+          ? items.map((n) => <Row key={n.id} node={n} selected={selectedId === n.id} onSelect={onSelect} onOpenDocument={onOpenDocument} />)
+          : groups.map((g) => (
+              <button key={g.label} type="button" onClick={() => setPage({ sectionId: section.id, group: g.label })} className="mb-1.5 flex w-full items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-left hover:border-brand/50 hover:bg-highlight/40">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px]">{g.label}</span>
+                  <span className="block truncate text-[12px] text-foreground/50">{g.items.slice(0, 2).map((n) => n.title).join(" · ")}</span>
+                </span>
+                <span className="text-[12px] text-foreground/50">{g.items.length}</span>
+                <ChevronRight className="size-4 text-foreground/40" />
+              </button>
+            ))}
+      </div>
+    );
+  }
+
+  // The overview: one card per section.
   return (
     <div className="p-3">
       {(toReview > 0 || disputed > 0 || unsupported > 0) && (
@@ -199,50 +247,18 @@ export function CaseList({
           )}
         </div>
       )}
-
-      {!anything && <p className="px-2 py-6 text-center text-[13px] text-foreground/55">{filter === "all" ? "Nothing here yet. Add an item, or upload papers and Lirava will fill this in." : "Nothing matches this filter."}</p>}
-
-      {shown.map(({ section, items }) => {
-        if (filter !== "all" && !items.length) return null;
-        const open = !closed.has(section.id);
+      {sections.map((sec) => {
+        const items = itemsOf(sec.id);
+        const labels = subsections(sec.title, items).map((g) => g.label).filter(Boolean);
         return (
-          <section key={section.id} className="mb-2">
-            <button
-              type="button"
-              aria-expanded={open}
-              onClick={() =>
-                setClosed((cur) => {
-                  const next = new Set(cur);
-                  if (next.has(section.id)) next.delete(section.id);
-                  else next.add(section.id);
-                  return next;
-                })
-              }
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-highlight/60"
-            >
-              <ChevronDown className={`size-4 text-foreground/50 transition-transform ${open ? "" : "-rotate-90"}`} />
-              <span className="font-serif text-[16px]">{section.title}</span>
-              <span className="ml-auto text-[12px] text-foreground/50">{items.length}</span>
-            </button>
-            {open && (
-              <div className="ml-2 border-l border-border pl-1">
-                {items.length === 0 && <p className="px-2.5 py-2 text-[12.5px] text-foreground/45">Nothing here yet.</p>}
-                {subsections(section.title, items).map((group) => (
-                  <div key={group.label || "all"} className={group.label ? "mb-1.5" : ""}>
-                    {group.label && (
-                      <p className="flex items-center gap-2 px-2.5 pb-0.5 pt-2 text-[11.5px] font-medium uppercase tracking-wide text-foreground/50">
-                        <span className="min-w-0 truncate">{group.label}</span>
-                        <span className="font-normal normal-case tracking-normal text-foreground/40">{group.items.length}</span>
-                      </p>
-                    )}
-                    {group.items.map((n) => (
-                      <Row key={n.id} node={n} selected={selectedId === n.id} onSelect={onSelect} onOpenDocument={onOpenDocument} />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          <button key={sec.id} type="button" onClick={() => setPage({ sectionId: sec.id, group: null })} className="mb-2 flex w-full items-center gap-3 rounded-xl border border-border px-3.5 py-3 text-left hover:border-brand/50 hover:bg-highlight/40">
+            <span className="min-w-0 flex-1">
+              <span className="block font-serif text-[16px]">{sec.title}</span>
+              <span className="block truncate text-[12px] text-foreground/50">{items.length === 0 ? "Nothing here yet" : labels.length ? labels.join(" · ") : items.slice(0, 2).map((n) => n.title).join(" · ")}</span>
+            </span>
+            <span className="text-[13px] text-foreground/60">{items.length}</span>
+            <ChevronRight className="size-4 text-foreground/40" />
+          </button>
         );
       })}
     </div>
