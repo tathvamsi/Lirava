@@ -1,17 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarClock, FileSearch, Gavel, Loader2, RefreshCw, Scale, ShieldCheck, Users } from "lucide-react";
+import { CalendarClock, Gavel, Loader2, RefreshCw, Scale, ShieldCheck, Users } from "lucide-react";
 import { analyseCaseDocuments, getCaseAnalysis, importCaseNodesFromPapers, setOurSide } from "@/app/actions";
 import type { CaseAnalysis as Analysis, OurSide, PersonEntry } from "@/lib/types";
-
-const AGENT_NOTE: Record<string, string> = {
-  Pramaan: "Evidence",
-  Nyaya: "Research",
-  Vakil: "Drafting",
-  Docket: "Dates and deadlines",
-  "Lirava Master": "General",
-};
 
 function People({ title, people, tone }: { title: string; people: PersonEntry[]; tone?: "accused" }) {
   if (!people.length) return null;
@@ -240,24 +232,6 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
               {!sides.accused.length && !sides.victims.length && !sides.complainants.length && (
                 <p className="text-[13px] text-muted">The papers do not name anyone as accused, victim or complainant yet.</p>
               )}
-              <p className="mt-2 text-[12px] text-muted">Read from what the documents say. Check each name against the original before relying on it.</p>
-            </div>
-          )}
-
-          {analysis.routing.length > 0 && (
-            <div>
-              <p className="mb-2 text-[13px] font-medium text-foreground">Who took which paper</p>
-              <ul className="divide-y divide-border rounded-xl border border-border">
-                {analysis.routing.map((r) => (
-                  <li key={r.documentId} className="flex items-start gap-3 px-3 py-2">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] text-foreground">{r.name}</span>
-                      <span className="block text-[12px] text-muted">{r.task}</span>
-                    </span>
-                    <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11.5px] text-foreground/80" title={AGENT_NOTE[r.agentName]}>{r.agentName}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
         </div>
@@ -290,17 +264,9 @@ const when = (iso: string) => {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 };
 
-/** Shown while the papers are being read: the real progress, and the papers going to the specialists one after another. */
+/** Shown while the papers are being read: the real progress. */
 function Working({ analysis }: { analysis: Analysis | null }) {
-  const routing = analysis?.routing ?? [];
   const progress = analysis?.caseFile?.progress;
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (routing.length < 2) return;
-    const t = setInterval(() => setI((n) => n + 1), 3500);
-    return () => clearInterval(t);
-  }, [routing.length]);
-  const item = routing.length ? routing[i % routing.length] : null;
   const percent = progress?.total ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 4;
   return (
     <div role="status" aria-live="polite" className="mt-5 overflow-hidden rounded-2xl border border-border bg-card p-5">
@@ -312,23 +278,11 @@ function Working({ analysis }: { analysis: Analysis | null }) {
         <div className="h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${percent}%` }} />
       </div>
       <p className="mt-1.5 text-[12px] text-muted">{progress?.total ? `${progress.done} of ${progress.total} parts read` : "Sorting the papers"}</p>
-      {item && (
-        <div key={item.documentId} className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-background px-4 py-3 animate-message-rise">
-          <FileSearch className="mt-0.5 size-4 shrink-0 text-brand-readable" strokeWidth={1.75} />
-          <div className="min-w-0">
-            <p className="truncate text-[13.5px] text-foreground">{item.name}</p>
-            <p className="text-[12.5px] text-muted">
-              <span className="font-medium text-foreground/80">{item.agentName}</span> takes this one: {item.task.charAt(0).toLowerCase()}
-              {item.task.slice(1)}
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-/** The key details read from the papers: how much was found, the dates, the facts and what each side alleges. Every line names its page. */
+/** The next hearing and the key dates read from the papers. Every line names its page. */
 function Highlights({ analysis }: { analysis: Analysis }) {
   const h = analysis.highlights;
   if (!h) return null;
@@ -347,9 +301,6 @@ function Highlights({ analysis }: { analysis: Analysis }) {
           </div>
         </div>
       )}
-      <p className="text-[13px] text-muted">
-        Read {h.counts.documents} {h.counts.documents === 1 ? "paper" : "papers"}: {h.counts.parties} people, {h.counts.events} dated events, {h.counts.facts} facts.
-      </p>
       {h.chronology.length > 0 && (
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-foreground"><CalendarClock className="size-4 text-muted" strokeWidth={1.75} /> Key dates</p>
@@ -363,30 +314,6 @@ function Highlights({ analysis }: { analysis: Analysis }) {
               </li>
             ))}
           </ol>
-        </div>
-      )}
-      {h.facts.length > 0 && (
-        <div>
-          <p className="mb-2 text-[13px] font-medium text-foreground">Key facts</p>
-          <ul className="space-y-1.5">
-            {h.facts.map((f, idx) => (
-              <li key={idx} className="text-[14px] leading-snug text-foreground/90">
-                {f.text} <span className="text-[11.5px] text-muted">({cite(f.source)})</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {h.claims.length > 0 && (
-        <div>
-          <p className="mb-2 text-[13px] font-medium text-foreground">What the papers allege or ask for</p>
-          <ul className="space-y-1.5">
-            {h.claims.map((f, idx) => (
-              <li key={idx} className="text-[14px] leading-snug text-foreground/90">
-                {f.text} <span className="text-[11.5px] text-muted">({cite(f.source)})</span>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
     </div>

@@ -443,9 +443,9 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
           <button
             type="button"
             onClick={toggleCasePanel}
-            aria-label={rightPane === "case" ? "Hide case panel" : "Show case panel"}
+            aria-label={rightPane === "case" ? "Hide case map" : "Show case map"}
             aria-pressed={rightPane === "case"}
-            title={rightPane === "case" ? "Hide case panel" : "Case panel: documents, case tree, outputs"}
+            title={rightPane === "case" ? "Hide case map" : "Case map"}
             className="btn-quiet absolute right-3 top-3 z-10 size-8 p-0"
           >
             <PanelRight className="size-4" />
@@ -570,12 +570,9 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
         <CasePanel
           key={panelMatterId ?? "none"}
           matterId={panelMatterId}
-          conversationId={convId}
-          messages={messages}
-          onOpenSource={openCitation}
           onOpenDocument={showDocument}
           onClose={toggleCasePanel}
-          width={Math.min(effectiveBoardWidth, 400)}
+          width={Math.min(Math.max(effectiveBoardWidth, 420), 560)}
         />
       )}
       {rightPane === "artifact" && (

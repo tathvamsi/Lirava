@@ -288,7 +288,7 @@ export default function MatterWorkspace({
         <div className="flex flex-wrap items-center gap-3">
           {confirmDelete ? (
             <span className="flex items-center gap-2 rounded-lg border border-red-400/40 px-3 py-1.5 text-[12px] text-foreground/80">
-              Delete this matter with its papers, timeline and all its chats? This cannot be undone.
+              Delete this matter with its papers and all its chats? This cannot be undone.
               <button type="button" disabled={busy} onClick={() => void removeMatter()} className="rounded-md bg-red-500/90 px-2.5 py-1 text-white disabled:opacity-60">
                 {busy ? "Deleting…" : "Delete"}
               </button>
@@ -325,7 +325,7 @@ export default function MatterWorkspace({
       )}
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         <div className="min-w-0">
-          <CaseFile matter={matter} events={events} chatHref={chatHref} onAnswer={answer} />
+          <CaseFile events={events} chatHref={chatHref} onAnswer={answer} />
           <CaseAnalysis onChange={refreshMatter} preparing={justCreated} matterId={matterId} readableDocuments={documents.filter((d) => d.status === "ready").length} />
           {actionError && (
             <p role="alert" className="mt-6 text-[13px] text-red-300">
@@ -461,7 +461,7 @@ export default function MatterWorkspace({
           aria-label="Case tree"
           className="min-w-0 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pr-1"
         >
-          <CaseBrain key={treeKey} matterId={matterId} />
+          <CaseBrain refreshKey={treeKey} matterId={matterId} title={matter.title} />
         </aside>
       </div>
       {movingId && (

@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronRight, FileText, Link2, Network, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Check, FileText, Link2, Maximize2, Network, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { addCaseNode, deleteCaseNode, editCaseNode, importCaseNodesFromPapers, listCaseNodes } from "@/app/actions";
 import type { CaseNode, CaseNodeInput, CaseNodeKind, CaseNodeRelation, CaseNodeStatus } from "@/lib/types";
 import type { ViewedDocument } from "./../chat/DocumentViewer";
+import CaseMap, { MapLegend } from "./CaseMap";
 
 // Opened on demand, so it is not part of the matter page's first load.
 const DocumentViewer = dynamic(() => import("../chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
@@ -47,13 +48,33 @@ const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDate
  * The matter's case knowledge tree: the lawyer adds facts, issues, law and arguments under the standard sections, links them
  * (supports, contradicts, cites), and confirms or disputes what was read from the papers.
  */
-export default function CaseBrain({ matterId }: { matterId: string }) {
-  const [viewing, setViewing] = useState<ViewedDocument | null>(null);
+/** `refreshKey` changing reloads the items in place: the open map, the selection and any typing in progress are kept. */
+export default function CaseBrain({
+  matterId,
+  title = "This case",
+  refreshKey = 0,
+  variant = "card",
+  onOpenDocument,
+}: {
+  matterId: string;
+  title?: string;
+  refreshKey?: number;
+  /** "card": a small preview that expands full screen (the matter page). "panel": the map fills the space it is given (the chat's side panel). */
+  variant?: "card" | "panel";
+  /** Where a source's page opens. Defaults to a viewer over this component. */
+  onOpenDocument?: (doc: ViewedDocument) => void;
+}) {
+  const [viewingHere, setViewing] = useState<ViewedDocument | null>(null);
+  const viewing = onOpenDocument ? null : viewingHere;
+  const openDoc = onOpenDocument ?? setViewing;
+  const [adding, setAdding] = useState(false);
+  const [addTo, setAddTo] = useState<string | null>(null);
   const [nodes, setNodes] = useState<CaseNode[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | CaseNodeStatus>("all");
 
   useEffect(() => {
@@ -68,12 +89,20 @@ export default function CaseBrain({ matterId }: { matterId: string }) {
     return () => {
       active = false;
     };
-  }, [matterId]);
+  }, [matterId, refreshKey]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !viewing && setExpanded(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [expanded, viewing]);
 
   const byId = useMemo(() => new Map((nodes ?? []).map((n) => [n.id, n])), [nodes]);
-  const sections = (nodes ?? []).filter((n) => n.kind === "section");
-  const childrenOf = (id: string) => (nodes ?? []).filter((n) => n.parentId === id);
   const proposed = (nodes ?? []).filter((n) => n.status === "proposed").length;
+  const total = (nodes ?? []).filter((n) => n.kind !== "section").length;
+  const selected = selectedId ? byId.get(selectedId) ?? null : null;
+  const matterTitle = title;
 
   async function run<T>(work: () => Promise<T>, failure: string): Promise<T | null> {
     setBusy(true);
@@ -97,93 +126,205 @@ export default function CaseBrain({ matterId }: { matterId: string }) {
     setNote(result.added ? `${result.added} item${result.added === 1 ? "" : "s"} added from the papers. Confirm or dispute each one.` : "Nothing new to add. Add items yourself, or upload papers so the case file can read them.");
   }
 
-  return (
-    <section aria-label="Case tree" className="mt-0">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 font-serif text-2xl tracking-[-0.03em]">
-            <Network className="size-5 text-brand" /> Case tree
-          </h2>
-          <p className="mt-1 max-w-xl text-[13px] text-foreground/55">
-            Your confirmed entries ground every chat in this matter.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="field h-9 text-[12px]">
-            <option value="all">All items</option>
-            <option value="proposed">To review{proposed ? ` (${proposed})` : ""}</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="disputed">Disputed</option>
-          </select>
-          <button type="button" disabled={busy} onClick={() => void readPapers()} className="btn-secondary inline-flex h-9 items-center gap-2 px-3 text-[12px]">
-            <Sparkles className="size-3.5" /> Read from papers
-          </button>
-        </div>
-      </div>
+  const edit = (node: CaseNode) => async (input: CaseNodeInput) => {
+    const next = await run(() => editCaseNode(matterId, node.id, input), "We could not save that change.");
+    if (next) replace(next);
+  };
+  const remove = (node: CaseNode) => async () => {
+    const next = await run(() => deleteCaseNode(matterId, node.id), "We could not delete that item.");
+    if (next) {
+      setNodes(next);
+      setSelectedId(null);
+    }
+  };
+  const itemsOf = (sectionId: string) => (nodes ?? []).filter((n) => n.parentId === sectionId);
 
-      {error && <p role="alert" className="mt-4 text-[13px] text-red-300">{error}</p>}
-      {note && <p role="status" className="mt-4 rounded-xl bg-highlight px-4 py-3 text-[13px] text-foreground/80">{note}</p>}
-      {nodes === null && !error && <p role="status" className="mt-6 text-[13px] text-foreground/55">Loading the case tree…</p>}
-
-      <div className="mt-5 grid gap-4">
-        {sections.map((section) => {
-          const items = childrenOf(section.id).filter((n) => filter === "all" || n.status === filter);
-          const open = !closed.has(section.id);
-          return (
-            <div key={section.id} className="surface p-4">
-              <button
-                type="button"
-                onClick={() =>
-                  setClosed((cur) => {
-                    const next = new Set(cur);
-                    if (next.has(section.id)) next.delete(section.id);
-                    else next.add(section.id);
-                    return next;
-                  })
-                }
-                className="flex w-full items-center gap-2 text-left"
-                aria-expanded={open}
-              >
-                {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                <span className="font-serif text-lg">{section.title}</span>
-                <span className="ml-auto text-[12px] text-foreground/45">{childrenOf(section.id).length}</span>
-              </button>
-              {open && (
-                <div className="relative mt-3 ml-2 space-y-2 border-l border-brand/25 pl-3">
-                  {items.map((node) => (
-                    <NodeRow
-                      key={node.id}
-                      node={node}
-                      all={nodes ?? []}
-                      byId={byId}
-                      busy={busy}
-                      onOpenDocument={setViewing}
-                      onChange={async (input) => {
-                        const next = await run(() => editCaseNode(matterId, node.id, input), "We could not save that change.");
-                        if (next) replace(next);
-                      }}
-                      onDelete={async () => {
-                        const next = await run(() => deleteCaseNode(matterId, node.id), "We could not delete that item.");
-                        if (next) setNodes(next);
-                      }}
-                    />
-                  ))}
-                  {items.length === 0 && <p className="text-[12px] text-foreground/45">{filter === "all" ? "Nothing here yet." : "Nothing matches this filter."}</p>}
+  const detail = (
+    <>
+              {!selected && (
+                <div className="space-y-4">
+                  <p className="text-[13.5px] text-foreground/70">Pick a branch or a dot to see it here. Drag the map to move around and scroll to zoom.</p>
+                  <MapLegend />
+                </div>
+              )}
+              {selected && selected.kind === "section" && (
+                <div className="space-y-3">
+                  <h3 className="font-serif text-xl">{selected.title}</h3>
+                  {itemsOf(selected.id).length === 0 && <p className="text-[13px] text-foreground/55">Nothing here yet.</p>}
+                  <ul className="space-y-1">
+                    {itemsOf(selected.id).filter((n) => filter === "all" || n.status === filter).map((n) => (
+                      <li key={n.id}>
+                        <button type="button" onClick={() => setSelectedId(n.id)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px] hover:bg-highlight">
+                          <span className="min-w-0 flex-1">{n.title}</span>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${STATUS_STYLE[n.status]}`}>{n.status}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                   <AddNode
-                    kinds={KINDS_FOR[section.title] ?? ["note"]}
+                    key={selected.id}
+                    kinds={KINDS_FOR[selected.title] ?? ["note"]}
                     busy={busy}
                     onAdd={async (input) => {
-                      const next = await run(() => addCaseNode(matterId, { ...input, parentId: section.id }), "We could not add that item.");
+                      const next = await run(() => addCaseNode(matterId, { ...input, parentId: selected.id }), "We could not add that item.");
                       if (next) setNodes((cur) => [...(cur ?? []), next]);
                       return Boolean(next);
                     }}
                   />
                 </div>
               )}
+              {selected && selected.kind !== "section" && (
+                <div className="space-y-3">
+                  <button type="button" onClick={() => setSelectedId(selected.parentId)} className="text-[12.5px] text-brand-readable hover:underline">
+                    ← {byId.get(selected.parentId ?? "")?.title ?? "Back"}
+                  </button>
+                  <NodeRow key={selected.id} defaultOpen node={selected} all={nodes ?? []} byId={byId} busy={busy} onOpenDocument={openDoc} onChange={edit(selected)} onDelete={remove(selected)} />
+                </div>
+              )}
+            
+    </>
+  );
+
+  const expandedView = nodes === null ? null : (
+
+        <div role="dialog" aria-modal="true" aria-label="Case tree" className="fixed inset-0 z-50 flex flex-col bg-background">
+          <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3">
+            <h2 className="flex items-center gap-2 font-serif text-xl tracking-[-0.03em]">
+              <Network className="size-5 text-brand" /> Case tree
+            </h2>
+            <span className="text-[12.5px] text-foreground/55">{total} items{proposed ? ` · ${proposed} to review` : ""}</span>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="field h-9 text-[12px]">
+                <option value="all">All items</option>
+                <option value="proposed">To review{proposed ? ` (${proposed})` : ""}</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="disputed">Disputed</option>
+              </select>
+              <button type="button" disabled={busy} onClick={() => void readPapers()} className="btn-secondary inline-flex h-9 items-center gap-2 px-3 text-[12px]">
+                <Sparkles className="size-3.5" /> Read from papers
+              </button>
+              <button type="button" onClick={() => setExpanded(false)} aria-label="Close" className="btn-quiet size-9 p-0">
+                <X className="size-4" />
+              </button>
             </div>
-          );
-        })}
+          </div>
+          {error && <p role="alert" className="px-5 pt-3 text-[13px] text-red-300">{error}</p>}
+          {note && <p role="status" className="mx-5 mt-3 rounded-xl bg-highlight px-4 py-3 text-[13px] text-foreground/80">{note}</p>}
+
+          <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="relative min-h-[320px] border-b border-border lg:border-r lg:border-b-0">
+              <CaseMap storageKey={`lirava.map.${matterId}`} title={matterTitle} nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} filter={filter} />
+            </div>
+            <aside aria-label="Details" className="soli-chat-scrollbar min-h-0 overflow-y-auto p-5">
+              {detail}
+            </aside>
+          </div>
+        </div>
+      
+  );
+
+  if (variant === "panel") {
+    const sections = (nodes ?? []).filter((n) => n.kind === "section").sort((a, b) => a.position - b.position);
+    const target = sections.find((x) => x.id === addTo) ?? sections[0] ?? null;
+    return (
+      <section aria-label="Case map" className="relative flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-2 px-4 py-3">
+          <p className="min-w-0 flex-1 truncate text-[12.5px] text-foreground/60">
+            {nodes === null ? "Loading…" : total === 0 ? "Nothing on the map yet." : `${total} ${total === 1 ? "item" : "items"}${proposed ? ` · ${proposed} to review` : ""}`}
+          </p>
+          <button type="button" disabled={nodes === null || sections.length === 0} onClick={() => { setSelectedId(null); setAdding(true); }} className="btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-[12px]">
+            <Plus className="size-3.5" /> Add
+          </button>
+          <button type="button" onClick={() => setExpanded(true)} disabled={nodes === null} aria-label="Open the map full screen" title="Full screen" className="btn-quiet size-8 p-0">
+            <Maximize2 className="size-4" />
+          </button>
+        </div>
+        {error && <p role="alert" className="px-4 pb-2 text-[13px] text-red-300">{error}</p>}
+        <div className="relative min-h-0 flex-1">
+          {nodes !== null && (
+            <CaseMap small storageKey={`lirava.map.${matterId}`} title={matterTitle} nodes={nodes} selectedId={selectedId} onSelect={(id) => { setAdding(false); setSelectedId(id); }} />
+          )}
+          {(selected || adding) && (
+            <div className="soli-chat-scrollbar absolute inset-x-0 bottom-0 z-10 max-h-[62%] overflow-y-auto rounded-t-2xl border-t border-border bg-background p-4 shadow-elevated">
+              <button type="button" onClick={() => { setSelectedId(null); setAdding(false); }} aria-label="Close" className="btn-quiet absolute right-2 top-2 size-8 p-0">
+                <X className="size-4" />
+              </button>
+              {adding ? (
+                <div className="space-y-3 pr-8">
+                  <h3 className="font-serif text-lg">Add to the case map</h3>
+                  <label className="block text-[12.5px] text-muted">
+                    Where does it belong?
+                    <select value={target?.id ?? ""} onChange={(e) => setAddTo(e.target.value)} className="field mt-1 h-9 w-full text-[13px]">
+                      {sections.map((x) => (
+                        <option key={x.id} value={x.id}>{x.title}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {target && (
+                    <AddNode
+                      key={target.id}
+                      defaultOpen
+                      kinds={KINDS_FOR[target.title] ?? ["note"]}
+                      busy={busy}
+                      onAdd={async (input) => {
+                        const next = await run(() => addCaseNode(matterId, { ...input, parentId: target.id }), "We could not add that item.");
+                        if (next) {
+                          setNodes((cur) => [...(cur ?? []), next]);
+                          setAdding(false);
+                          setSelectedId(next.id);
+                        }
+                        return Boolean(next);
+                      }}
+                    />
+                  )}
+                </div>
+              ) : (
+                detail
+              )}
+            </div>
+          )}
+        </div>
+        {expanded && nodes !== null && expandedView}
+        {viewing && <DocumentViewer key={`${viewing.id}-${viewing.page ?? 0}`} doc={viewing} onClose={() => setViewing(null)} />}
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label="Case tree" className="mt-0">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-serif text-2xl tracking-[-0.03em]">
+            <Network className="size-5 text-brand" /> Case tree
+          </h2>
+          <p className="mt-1 text-[13px] text-foreground/55">
+            {nodes === null ? "Loading…" : total === 0 ? "Nothing here yet." : `${total} ${total === 1 ? "item" : "items"}${proposed ? ` · ${proposed} to review` : ""}`}
+          </p>
+        </div>
+        <button type="button" onClick={() => setExpanded(true)} disabled={nodes === null} className="btn-secondary inline-flex h-9 items-center gap-2 px-3 text-[12px]">
+          <Maximize2 className="size-3.5" /> Expand
+        </button>
       </div>
+
+      {error && <p role="alert" className="mt-4 text-[13px] text-red-300">{error}</p>}
+
+      {nodes !== null && (
+        <div className="surface mt-4 aspect-[1200/820] overflow-hidden p-1">
+          <CaseMap
+            key={expanded ? "open" : "closed"}
+            storageKey={`lirava.map.${matterId}`}
+            title={matterTitle}
+            nodes={nodes}
+            onSelect={(id) => {
+              setSelectedId(id);
+              setExpanded(true);
+            }}
+            compact
+          />
+        </div>
+      )}
+
+      {expanded && nodes !== null && expandedView}
       {viewing && <DocumentViewer key={`${viewing.id}-${viewing.page ?? 0}`} doc={viewing} onClose={() => setViewing(null)} />}
     </section>
   );
@@ -194,10 +335,12 @@ function NodeRow({
   all,
   byId,
   busy,
+  defaultOpen = false,
   onOpenDocument,
   onChange,
   onDelete,
 }: {
+  defaultOpen?: boolean;
   node: CaseNode;
   all: CaseNode[];
   byId: Map<string, CaseNode>;
@@ -206,7 +349,7 @@ function NodeRow({
   onChange: (input: CaseNodeInput) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(node.title);
   const [body, setBody] = useState(node.body);
@@ -371,12 +514,14 @@ function AddNode({
   kinds,
   busy,
   onAdd,
+  defaultOpen = false,
 }: {
+  defaultOpen?: boolean;
   kinds: CaseNodeKind[];
   busy: boolean;
   onAdd: (input: CaseNodeInput) => Promise<boolean>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [kind, setKind] = useState<CaseNodeKind>(kinds[0]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
