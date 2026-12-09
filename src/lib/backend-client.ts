@@ -174,6 +174,11 @@ export async function researchCaseArguments(matterId: string, all = false): Prom
   return backendFetch(`/api/matters/${encodeURIComponent(matterId)}/nodes/research`, { method: "POST", body: JSON.stringify({ all }) });
 }
 
+/** Reads a paper that came back empty (a scan while the scan reader was down) again. */
+export async function rereadDocument(documentId: string): Promise<{ status: string; note: string | null }> {
+  return backendFetch(`/api/documents/${encodeURIComponent(documentId)}/reread`, { method: "POST", body: "{}" });
+}
+
 export async function attachFilesToMatter(matterId: string, fileIds: string[]): Promise<void> {
   await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/documents`, { method: "POST", body: JSON.stringify({ fileIds }) });
 }

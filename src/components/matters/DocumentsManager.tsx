@@ -3,9 +3,10 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, FileText, Loader2, Network, Upload, X } from "lucide-react";
-import { addPapersToMatter, getCaseAnalysis, listCaseNodes } from "@/app/actions";
+import { Check, FileText, Loader2, Network, RotateCw, Upload, X } from "lucide-react";
+import { addPapersToMatter, getCaseAnalysis, listCaseNodes, rereadPaper } from "@/app/actions";
 import { useStore } from "@/lib/store";
+import { uploadFilesInBatches } from "@/lib/uploadFiles";
 import type { Attachment, CaseNode } from "@/lib/types";
 import type { ViewedDocument } from "@/components/chat/DocumentViewer";
 
@@ -58,6 +59,8 @@ export default function DocumentsManager({
   const vakil = useStore((s) => s.vakils[0]);
   const input = useRef<HTMLInputElement>(null);
   const watching = useRef(false);
+  const [rereading, setRereading] = useState<string | null>(null);
+  const [rereadNote, setRereadNote] = useState<string | null>(null);
 
   const load = useCallback(async (id: string) => {
     const [docs, tree] = await Promise.all([
@@ -71,6 +74,24 @@ export default function DocumentsManager({
     setNodes(tree);
     return tree.filter((n) => n.kind !== "section").length;
   }, []);
+
+  /** Reads an unreadable paper again (a scan that came back empty while the scan reader was busy), then follows the case being updated. */
+  async function reread(doc: MatterDocument) {
+    if (!matterId) return;
+    setRereading(doc.id);
+    setRereadNote(null);
+    try {
+      const before = await load(matterId);
+      const result = await rereadPaper(doc.id);
+      await load(matterId);
+      if (result.status === "ready") void watch(matterId, before);
+      else setRereadNote(result.note ?? "It still could not be read. Try again later, or upload a clearer copy.");
+    } catch {
+      setRereadNote("It could not be read again. Please try again in a few minutes.");
+    } finally {
+      setRereading(null);
+    }
+  }
 
   /** Follows the background read until it finishes, then shows how many items the new papers added to the case map. */
   const watch = useCallback(
@@ -125,27 +146,16 @@ export default function DocumentsManager({
     setAdded(null);
     const batch = list.map((f) => ({ key: `${f.name}-${f.size}-${Math.random()}`, name: f.name, state: "uploading" as const }));
     setUploads((cur) => [...batch, ...cur]);
-    const form = new FormData();
-    for (const f of list) form.append("file", f);
-    let files: Attachment[] | undefined;
-    let failure = "Upload failed. Check your connection and try again.";
-    try {
-      const response = await fetch(`/api/vakils/${vakil.id}/files`, { method: "POST", body: form });
-      const data = (await response.json().catch(() => ({}))) as { files?: Attachment[]; error?: string };
-      if (response.ok) files = data.files;
-      else failure = data.error ?? "Upload failed";
-    } catch {
-      /* keep the default message */
-    }
+    const { files, error: failure = "Upload failed. Please try again." } = await uploadFilesInBatches(vakil.id, list);
     setUploads((cur) =>
       cur.map((u) => {
         const index = batch.findIndex((b) => b.key === u.key);
         if (index < 0) return u;
-        const file = files?.[index];
+        const file = files[index];
         return file ? { ...u, state: "done", file } : { ...u, state: "error", error: failure };
       }),
     );
-    const ids = (files ?? []).map((f) => f.id);
+    const ids = files.filter((f): f is Attachment => Boolean(f)).map((f) => f.id);
     if (!ids.length) return setError(failure);
     try {
       const before = nodes.filter((n) => n.kind !== "section").length;
@@ -237,6 +247,7 @@ export default function DocumentsManager({
           {documents?.length ?? 0} {documents?.length === 1 ? "document" : "documents"} · {treeItems} on the case map
         </span>
       </div>
+      {rereadNote && <p role="status" className="mt-3 text-[13px] text-amber-300">{rereadNote}</p>}
       {documents && documents.length === 0 ? (
         <p className="mt-4 text-[13px] text-foreground/50">No papers yet. Add some above.</p>
       ) : (
@@ -252,6 +263,11 @@ export default function DocumentsManager({
                 <span className="shrink-0 text-right text-[12px] text-foreground/55" title={d.note ?? undefined}>
                   {d.status === "ready" ? `${d.pages} ${d.unit === "page" ? "pages" : "sections"} · ${items} on the map` : STATUS_LABEL[d.status]}
                 </span>
+                {(d.status === "no_text" || d.status === "failed") && (
+                  <button type="button" onClick={() => void reread(d)} disabled={rereading !== null} className="btn-secondary inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-[12px] disabled:opacity-60">
+                    {rereading === d.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />} Read again
+                  </button>
+                )}
               </li>
             );
           })}

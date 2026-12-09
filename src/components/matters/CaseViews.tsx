@@ -88,13 +88,14 @@ type Group = { label: string; items: CaseNode[] };
 /** Which kind of person a party is, from the role the papers gave them. */
 function partyGroup(role: string): string {
   const r = role.toLowerCase();
+  if (/^client\b|our client/.test(r)) return "Our client";
   if (/accused|defendant|respondent|offender|\ba-?\d+\b/.test(r)) return "Accused and opposite party";
   if (/witness|\bpw-?\d|\bdw-?\d|panch|eye ?witness/.test(r)) return "Witnesses";
   if (/victim|deceased|complainant|informant|plaintiff|petitioner|claimant|injured/.test(r)) return "Victim and complainant";
   if (/police|officer|investigat|inspector|constable|\bsho\b|doctor|expert|magistrate|judge|prosecutor|counsel|advocate|clerk/.test(r)) return "Officials and experts";
   return "Others";
 }
-const PARTY_ORDER = ["Accused and opposite party", "Victim and complainant", "Witnesses", "Officials and experts", "Others"];
+const PARTY_ORDER = ["Our client", "Accused and opposite party", "Victim and complainant", "Witnesses", "Officials and experts", "Others"];
 
 const monthLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 const byDate = (a: CaseNode, b: CaseNode) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.position - b.position;

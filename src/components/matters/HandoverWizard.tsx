@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, FileText, Loader2, Upload, X } from "lucide-react";
 import { addPapersToMatter, createMatter } from "@/app/actions";
 import { useStore } from "@/lib/store";
+import { uploadFilesInBatches } from "@/lib/uploadFiles";
 import type { Attachment } from "@/lib/types";
 
 type FileUpload = { key: string; name: string; state: "uploading" | "done" | "error"; file?: Attachment; error?: string };
@@ -31,23 +32,12 @@ export default function HandoverWizard() {
     setError(null);
     const batch = list.map((f) => ({ key: `${f.name}-${f.size}-${Math.random()}`, name: f.name, state: "uploading" as const }));
     setUploads((current) => [...current, ...batch]);
-    const form = new FormData();
-    for (const f of list) form.append("file", f);
-    let files: Attachment[] | undefined;
-    let failure = "Upload failed. Check your connection and try again.";
-    try {
-      const response = await fetch(`/api/vakils/${vakil.id}/files`, { method: "POST", body: form });
-      const data = (await response.json().catch(() => ({}))) as { files?: Attachment[]; error?: string };
-      if (response.ok) files = data.files;
-      else failure = data.error ?? "Upload failed";
-    } catch {
-      /* keep the default message */
-    }
+    const { files, error: failure = "Upload failed. Please try again." } = await uploadFilesInBatches(vakil.id, list);
     setUploads((current) =>
       current.map((u) => {
         const index = batch.findIndex((b) => b.key === u.key);
         if (index < 0) return u;
-        const file = files?.[index];
+        const file = files[index];
         return file ? { ...u, state: "done", file } : { ...u, state: "error", error: failure };
       }),
     );

@@ -72,7 +72,13 @@ export default function CaseBrain({
   const openDoc = onOpenDocument ?? setViewing;
   const [adding, setAdding] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
-  const [nodes, setNodes] = useState<CaseNode[] | null>(null);
+  const [allNodes, setNodes] = useState<CaseNode[] | null>(null);
+  // The privileged client's-account section is only shown once something is in it, so a case with no client instructions has no empty box.
+  const nodes = useMemo(() => {
+    if (!allNodes) return allNodes;
+    const empty = new Set(allNodes.filter((n) => n.kind === "section" && n.title.startsWith("Client's account") && !allNodes.some((c) => c.parentId === n.id)).map((n) => n.id));
+    return empty.size ? allNodes.filter((n) => !empty.has(n.id)) : allNodes;
+  }, [allNodes]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);

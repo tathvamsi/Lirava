@@ -8,6 +8,7 @@ import {
   fetchCaseNodes,
   importCaseNodes,
   researchCaseArguments,
+  rereadDocument,
   fetchCaseAnalysis,
   attachFilesToMatter,
   buildCaseFileStep,
@@ -91,6 +92,12 @@ export async function importCaseNodesFromPapers(matterId: string) {
 export async function researchArguments(matterId: string, all = false) {
   await caller();
   return researchCaseArguments(matterId, all);
+}
+
+/** Reads a paper again that could not be read the first time. */
+export async function rereadPaper(documentId: string) {
+  await caller();
+  return rereadDocument(documentId);
 }
 
 // ---------- Case analysis ----------
