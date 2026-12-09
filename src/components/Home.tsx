@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUp, BriefcaseBusiness, CalendarDays, MessageSquare, Plus } from "lucide-react";
 import { listMatters, startConversation } from "@/app/actions";
 import { markRead, useStore } from "@/lib/store";
-import { getSelectedProvider } from "@/lib/provider";
 import type { Matter } from "@/lib/types";
 
 function formatDate(value: string | null): string | null {
@@ -75,7 +74,7 @@ export default function Home() {
     if (!value || !target) return;
     setText("");
     start(async () => {
-      const res = await startConversation(target.id, value, [], undefined, undefined, undefined, getSelectedProvider());
+      const res = await startConversation(target.id, value, [], undefined, undefined, undefined);
       markRead(target.id);
       const canonicalId = target.id;
       const convId = res?.conversationId || (typeof res === "string" ? res : "");
