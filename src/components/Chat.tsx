@@ -32,8 +32,12 @@ import { BottomLine, GapsBlock, NextMove } from "./chat/AnswerBlocks";
 import { timelineComponents } from "./chat/Timeline";
 import { certaintyOf, parseAnswerFormat, unconfirmedCitations } from "@/lib/answerFormat";
 import { SourcePopup } from "./chat/SourcePopup";
-import { DocumentViewer, type ViewedDocument } from "./chat/DocumentViewer";
-import { CasePanel } from "./chat/CasePanel";
+import dynamic from "next/dynamic";
+import type { ViewedDocument } from "./chat/DocumentViewer";
+
+// Opened on demand, so they are not part of the first load of every chat.
+const DocumentViewer = dynamic(() => import("./chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
+const CasePanel = dynamic(() => import("./chat/CasePanel").then((m) => m.CasePanel), { ssr: false });
 import { PlanActions } from "./chat/PlanActions";
 import { WorkTrace, type TraceRow } from "./chat/WorkTrace";
 import { ClarifyCard } from "./chat/ClarifyCard";

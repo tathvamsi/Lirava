@@ -1,10 +1,31 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 export type TraceRow = { id: string; label: string; detail: string; Icon: ComponentType<{ className?: string; strokeWidth?: number }> };
+
+const WORDS = [
+  "Reading the file", "Weighing the facts", "Consulting the statutes", "Checking precedents", "Tracing the timeline", "Cross-referencing sections",
+  "Sifting the record", "Testing the argument", "Reviewing the papers", "Matching the citations", "Drafting the reasoning", "Connecting the dots",
+  "Examining the evidence", "Turning the pages", "Mapping the issues", "Verifying the sources", "Thinking it through", "Briefing the bench",
+];
+
+/** A changing line for the wait: a different phrase every couple of seconds, in a shuffled order that starts somewhere new. */
+function useThinkingWord(active: boolean) {
+  const [order, setOrder] = useState<number[]>(() => WORDS.map((_, i) => i));
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const shuffled = WORDS.map((_, i) => i).sort(() => Math.random() - 0.5);
+    setOrder(shuffled);
+    setAt(0);
+    const timer = setInterval(() => setAt((n) => (n + 1) % shuffled.length), 2200);
+    return () => clearInterval(timer);
+  }, [active]);
+  return WORDS[order[at] ?? 0];
+}
 
 function duration(seconds: number) {
   if (seconds < 60) return `${seconds}s`;
@@ -19,6 +40,7 @@ function duration(seconds: number) {
 export function WorkTrace({ rows, live, seconds, queued = false }: { rows: TraceRow[]; live: boolean; seconds: number | null; queued?: boolean }) {
   const [open, setOpen] = useState(false);
   const expanded = live || open;
+  const word = useThinkingWord(live && !queued);
 
   return (
     <div className="animate-message-rise">
@@ -31,7 +53,22 @@ export function WorkTrace({ rows, live, seconds, queued = false }: { rows: Trace
       >
         {live ? (
           <motion.span animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}>
-            {queued ? "Waiting for a free slot…" : "Working…"}
+            {queued ? (
+              "Waiting for a free slot…"
+            ) : (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={word}
+                  className="inline-block"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  {word}…
+                </motion.span>
+              </AnimatePresence>
+            )}
           </motion.span>
         ) : (
           <span>{seconds && seconds >= 1 ? `Worked for ${duration(seconds)}` : `Worked through ${rows.length} step${rows.length === 1 ? "" : "s"}`}</span>
