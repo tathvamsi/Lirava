@@ -1,9 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, FileText, Link2, Network, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { addCaseNode, deleteCaseNode, editCaseNode, importCaseNodesFromPapers, listCaseNodes } from "@/app/actions";
 import type { CaseNode, CaseNodeInput, CaseNodeKind, CaseNodeRelation, CaseNodeStatus } from "@/lib/types";
+import type { ViewedDocument } from "./../chat/DocumentViewer";
+
+// Opened on demand, so it is not part of the matter page's first load.
+const DocumentViewer = dynamic(() => import("../chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
 
 const KIND_LABEL: Record<CaseNodeKind, string> = {
   section: "Section",
@@ -43,6 +48,7 @@ const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDate
  * (supports, contradicts, cites), and confirms or disputes what was read from the papers.
  */
 export default function CaseBrain({ matterId }: { matterId: string }) {
+  const [viewing, setViewing] = useState<ViewedDocument | null>(null);
   const [nodes, setNodes] = useState<CaseNode[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,7 +105,7 @@ export default function CaseBrain({ matterId }: { matterId: string }) {
             <Network className="size-5 text-brand" /> Case tree
           </h2>
           <p className="mt-1 max-w-xl text-[13px] text-foreground/55">
-            Your confirmed entries ground every chat in this matter. Review proposed items from papers before relying on them.
+            Your confirmed entries ground every chat in this matter.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -151,6 +157,7 @@ export default function CaseBrain({ matterId }: { matterId: string }) {
                       all={nodes ?? []}
                       byId={byId}
                       busy={busy}
+                      onOpenDocument={setViewing}
                       onChange={async (input) => {
                         const next = await run(() => editCaseNode(matterId, node.id, input), "We could not save that change.");
                         if (next) replace(next);
@@ -177,6 +184,7 @@ export default function CaseBrain({ matterId }: { matterId: string }) {
           );
         })}
       </div>
+      {viewing && <DocumentViewer key={`${viewing.id}-${viewing.page ?? 0}`} doc={viewing} onClose={() => setViewing(null)} />}
     </section>
   );
 }
@@ -186,6 +194,7 @@ function NodeRow({
   all,
   byId,
   busy,
+  onOpenDocument,
   onChange,
   onDelete,
 }: {
@@ -193,6 +202,7 @@ function NodeRow({
   all: CaseNode[];
   byId: Map<string, CaseNode>;
   busy: boolean;
+  onOpenDocument: (doc: ViewedDocument) => void;
   onChange: (input: CaseNodeInput) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
@@ -268,11 +278,23 @@ function NodeRow({
           {node.sources.map((s, i) => (
             <blockquote key={i} className="border-l-2 border-border pl-3 text-foreground/65">
               {s.quote && <p>“{s.quote}”</p>}
-              <p className="mt-1 inline-flex items-center gap-1 text-[12px] text-foreground/45">
-                <FileText className="size-3" />
-                {s.name ?? "Document"}
-                {s.page ? `, page ${s.page}` : ""}
-              </p>
+              {s.documentId ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenDocument({ id: s.documentId!, name: s.name ?? "Document", page: s.page })}
+                  className="mt-1 inline-flex items-center gap-1 text-[12px] text-brand-readable hover:underline"
+                >
+                  <FileText className="size-3" />
+                  {s.name ?? "Document"}
+                  {s.page ? `, page ${s.page}` : ""}
+                </button>
+              ) : (
+                <p className="mt-1 inline-flex items-center gap-1 text-[12px] text-foreground/45">
+                  <FileText className="size-3" />
+                  {s.name ?? "Document"}
+                  {s.page ? `, page ${s.page}` : ""}
+                </p>
+              )}
             </blockquote>
           ))}
 

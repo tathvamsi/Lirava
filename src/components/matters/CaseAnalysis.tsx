@@ -60,7 +60,9 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
       let next = await getCaseAnalysis(matterId);
       setAnalysis(next);
       for (let i = 0; i < 600 && next.caseFile?.status === "building"; i++) {
-        await new Promise((r) => setTimeout(r, 2500));
+        // Look often at first, then less often; do nothing while the tab is in the background.
+        await new Promise((r) => setTimeout(r, Math.min(8000, 2500 + i * 500)));
+        if (document.visibilityState !== "visible") continue;
         next = await getCaseAnalysis(matterId);
         setAnalysis(next);
       }
@@ -74,10 +76,10 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
   }, [matterId]);
 
   const run = useCallback(
-    async (restart: boolean) => {
+    async (restart: boolean, retryFailed = false) => {
       setError(null);
       try {
-        setAnalysis(await analyseCaseDocuments(matterId, restart));
+        setAnalysis(await analyseCaseDocuments(matterId, restart, retryFailed));
       } catch {
         setError("The papers could not be read. Try again.");
         return;
@@ -149,6 +151,18 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
 
       {reading && <Working analysis={analysis} />}
       {error && <p role="alert" className="mt-4 text-[13px] text-red-300">{error}</p>}
+      {ready && (analysis?.caseFile?.unread?.length ?? 0) > 0 && (
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-brand/60 bg-highlight px-4 py-3 text-[13px] text-foreground">
+          <p className="min-w-0 flex-1">
+            Some parts could not be read, so the findings below may be missing things:{" "}
+            {analysis!.caseFile!.unread!.map((u) => `${u.name} (${u.parts} part${u.parts === 1 ? "" : "s"})`).join(", ")}.
+          </p>
+          <button type="button" disabled={busy} onClick={() => void run(false, true)} className="btn-quiet inline-flex items-center gap-1.5 px-2.5 text-[12.5px]">
+            {busy ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+            Read these parts again
+          </button>
+        </div>
+      )}
 
       {ready && analysis && (
         <div className="mt-5 space-y-6">
@@ -166,7 +180,7 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
             </p>
             {ourSide ? (
               <p className="mt-2 text-[14px] text-foreground">
-                <span className="font-semibold">{ourSide.side === "accused" ? "The accused" : "The victim / complainant"}</span>
+                <span className="font-semibold">{ourSide.side === "accused" ? (analysis.civil ? "The defendant" : "The accused") : analysis.civil ? "The plaintiff / claimant" : "The victim / complainant"}</span>
                 {ourSide.party ? ` — ${ourSide.party}` : ""}
                 <button type="button" onClick={() => void setOurSide(matterId, null).then(setAnalysis)} className="ml-3 text-[12.5px] text-brand-readable hover:underline">
                   Change
@@ -175,11 +189,11 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
             ) : (
               <>
                 <p className="mt-1 text-[12.5px] text-muted">
-                  Every agent works for one side. {analysis.clear ? "Pick our client from the people named in the papers." : "The papers do not make the sides clear, so say which side we are on."}
+                  Every agent works for one side. {analysis.clear ? "Pick our client from the people named in the papers." : "The papers do not make the sides clear, so say which side we are on. You can change this later."}
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <SideChoice icon={<ShieldCheck className="size-4" strokeWidth={1.75} />} title="Defence: the accused" names={accusedNames.map((p) => p.name)} onPick={(n) => void choose("accused", n)} busy={busy} />
-                  <SideChoice icon={<Gavel className="size-4" strokeWidth={1.75} />} title="The victim / complainant" names={victimSide.map((p) => p.name)} onPick={(n) => void choose("victim", n)} busy={busy} />
+                  <SideChoice icon={<ShieldCheck className="size-4" strokeWidth={1.75} />} title={analysis.civil ? "The defendant / opposite party" : "Defence: the accused"} names={accusedNames.map((p) => p.name)} onPick={(n) => void choose("accused", n)} busy={busy} />
+                  <SideChoice icon={<Gavel className="size-4" strokeWidth={1.75} />} title={analysis.civil ? "The plaintiff / claimant" : "The victim / complainant"} names={victimSide.map((p) => p.name)} onPick={(n) => void choose("victim", n)} busy={busy} />
                 </div>
                 {sides?.suggested && (
                   <p className="mt-3 text-[12.5px] text-foreground/80">
@@ -319,8 +333,20 @@ function Highlights({ analysis }: { analysis: Analysis }) {
   const h = analysis.highlights;
   if (!h) return null;
   const cite = (s: { name: string; page: number }) => `${s.name}, p. ${s.page}`;
+  const next = analysis.nextHearing;
   return (
     <div className="space-y-6">
+      {next && (
+        <div className="flex items-start gap-3 rounded-xl border border-brand/50 bg-highlight px-4 py-3">
+          <CalendarClock className="mt-0.5 size-4 shrink-0 text-brand-readable" strokeWidth={1.75} />
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium uppercase tracking-wide text-muted">Next hearing</p>
+            <p className="text-[15px] font-semibold text-foreground">{when(next.date)}</p>
+            <p className="text-[13px] leading-snug text-foreground/85">{next.what}</p>
+            <p className="text-[11.5px] text-muted">{cite(next.source)}</p>
+          </div>
+        </div>
+      )}
       <p className="text-[13px] text-muted">
         Read {h.counts.documents} {h.counts.documents === 1 ? "paper" : "papers"}: {h.counts.parties} people, {h.counts.events} dated events, {h.counts.facts} facts.
       </p>

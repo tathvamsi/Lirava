@@ -311,9 +311,13 @@ export type CaseAnalysis = {
   /** What the papers show about the matter itself. Null until they have been read. */
   details: { title: string; court: string; caseType: string; oppositeParty: string } | null;
   routing: Array<{ documentId: string; name: string; kind: string; agent: string; agentName: string; task: string }>;
-  caseFile: { status: "building" | "ready" | "failed"; progress: { done: number; total: number; failed: number }; error: string | null } | null;
+  caseFile: { status: "building" | "ready" | "failed"; progress: { done: number; total: number; failed: number }; unread?: Array<{ name: string; parts: number }>; error: string | null } | null;
   sides: { accused: PersonEntry[]; victims: PersonEntry[]; complainants: PersonEntry[]; witnesses: PersonEntry[]; others: PersonEntry[]; conflicts: string[]; suggested: { name: string; side: OurSide } | null } | null;
   clear: boolean;
   ourSide: { side: OurSide; party: string; setAt: number } | null;
   mustAskSide: boolean;
+  /** The next hearing the papers name, if it is still ahead. */
+  nextHearing?: { date: string; what: string; source: SourceNote } | null;
+  /** The papers use civil terms (plaintiff, defendant). */
+  civil?: boolean;
 };

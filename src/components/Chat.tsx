@@ -505,6 +505,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
                             vakil={vakil}
                             isStreaming={isLastReply && working}
                             onOpenSource={openCitation}
+                            onOpenDocument={setOpenDocument}
                             onRegenerate={isLastReply && !working ? regenerate : undefined}
                             requestText={m.role === "vakil" ? requestBefore(shown, i) : null}
                             answeredText={m.role === "vakil" ? (shown.slice(i + 1).find((n) => n.role === "user")?.text ?? null) : null}
@@ -590,7 +591,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
 
       {/* The source behind a citation: a pop-up over the chat, not a side pane. */}
       {openDocument && <DocumentViewer key={`${openDocument.id}-${openDocument.page ?? 0}`} doc={openDocument} onClose={() => setOpenDocument(null)} />}
-      {openSource && <SourcePopup key={`${openSource.label}-${openSource.kind === "document" ? `${openSource.fileId}-${openSource.page}` : openSource.title}`} citation={openSource} onClose={() => setOpenSource(null)} />}
+      {openSource && <SourcePopup key={`${openSource.label}-${openSource.kind === "document" ? `${openSource.fileId}-${openSource.page}` : openSource.title}`} citation={openSource} onClose={() => setOpenSource(null)} onOpenDocument={setOpenDocument} />}
     </div>
   );
 }
@@ -832,14 +833,25 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
 }
 
 // ── Attachments ──────────────────────────────────────────────────────────────
-function Attachments({ items, align = "start" }: { items: Attachment[]; align?: "start" | "end" }) {
+function Attachments({ items, align = "start", onOpenDocument }: { items: Attachment[]; align?: "start" | "end"; onOpenDocument?: (doc: ViewedDocument) => void }) {
   const images = items.filter((a) => /^image\/(png|jpeg|gif|webp)$/.test(a.mime));
   const others = items.filter((a) => !images.includes(a));
   const size = (n: number) => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   return (
     <div className={`mt-2 flex flex-wrap gap-2 ${align === "end" ? "justify-end" : ""}`}>
       {images.map((a) => (
-        <a key={a.id} href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border bg-card">
+        <a
+          key={a.id}
+          href={`/api/files/${a.id}`}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            if (!onOpenDocument) return;
+            e.preventDefault();
+            onOpenDocument({ id: a.id, name: a.name });
+          }}
+          className="block overflow-hidden rounded-xl border border-border bg-card"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/files/${a.id}`} alt={a.name} className="max-h-64 max-w-[340px] object-contain" />
         </a>
@@ -850,6 +862,12 @@ function Attachments({ items, align = "start" }: { items: Attachment[]; align?: 
           href={`/api/files/${a.id}${a.mime === "application/pdf" ? "" : "?download=1"}`}
           target="_blank"
           rel="noreferrer"
+          onClick={(e) => {
+            // PDFs open in the viewer over the chat; other files download as before.
+            if (!onOpenDocument || a.mime !== "application/pdf") return;
+            e.preventDefault();
+            onOpenDocument({ id: a.id, name: a.name });
+          }}
           className="surface flex items-center gap-2.5 px-3 py-2 transition-colors hover:border-brand/40"
         >
           <FileText className="size-4 shrink-0 text-foreground/60" strokeWidth={1.5} />
@@ -899,6 +917,7 @@ export const MessageRow = memo(function MessageRow({
   showName = false,
   isStreaming = false,
   onOpenSource,
+  onOpenDocument,
   onRegenerate,
   requestText = null,
   answeredText = null,
@@ -910,6 +929,7 @@ export const MessageRow = memo(function MessageRow({
   showName?: boolean;
   isStreaming?: boolean;
   onOpenSource?: (citation: Citation) => void;
+  onOpenDocument?: (doc: ViewedDocument) => void;
   onRegenerate?: () => void;
   /** The user's reply to this message's question card, if they have already answered it. */
   /** The request this reply answers, so a plan or document can be shown as such while it is still being written. */
@@ -1001,7 +1021,7 @@ export const MessageRow = memo(function MessageRow({
               {m.text}
             </div>
           )}
-          {!!m.attachments?.length && <Attachments items={m.attachments} align="end" />}
+          {!!m.attachments?.length && <Attachments items={m.attachments} align="end" onOpenDocument={onOpenDocument} />}
           {understood && (
             <p data-translation className="mt-1 max-w-full text-right text-[12px] leading-[1.45] text-foreground/60" title={`Translated from ${understood.language} for the search`}>
               <span className="font-medium">Understood as:</span> {understood.english}
@@ -1159,7 +1179,7 @@ export const MessageRow = memo(function MessageRow({
           <DetectedDocCard message={m} content={visibleText} vakil={vakil} detected={detectedDoc} />
         ) : null}
 
-        {!!nonArtifactAttachments.length && <Attachments items={nonArtifactAttachments} />}
+        {!!nonArtifactAttachments.length && <Attachments items={nonArtifactAttachments} onOpenDocument={onOpenDocument} />}
 
         {!isStreaming && !!m.citations?.length && <SourceList citations={m.citations} onOpen={onOpenSource} />}
 

@@ -100,9 +100,9 @@ export async function getCaseAnalysis(matterId: string) {
 }
 
 /** Reads the matter's papers for a short while. Call again while the analysis says the case file is "building". */
-export async function analyseCaseDocuments(matterId: string, restart = false) {
+export async function analyseCaseDocuments(matterId: string, restart = false, retryFailed = false) {
   await caller();
-  await buildCaseFileStep(matterId, restart);
+  await buildCaseFileStep(matterId, restart, retryFailed);
   return fetchCaseAnalysis(matterId);
 }
 

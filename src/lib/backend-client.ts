@@ -178,8 +178,8 @@ export async function fetchCaseAnalysis(matterId: string): Promise<CaseAnalysis>
 }
 
 /** Works on reading the matter's papers for a short while; call again while the status is "building". */
-export async function buildCaseFileStep(matterId: string, restart: boolean): Promise<void> {
-  await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/case-file/build`, { method: "POST", body: JSON.stringify({ restart }) });
+export async function buildCaseFileStep(matterId: string, restart: boolean, retryFailed = false): Promise<void> {
+  await backendFetch(`/api/matters/${encodeURIComponent(matterId)}/case-file/build`, { method: "POST", body: JSON.stringify({ restart, retryFailed }) });
 }
 
 export async function saveMatterSide(matterId: string, side: OurSide | null, party: string): Promise<void> {

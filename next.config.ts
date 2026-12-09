@@ -45,6 +45,11 @@ const nextConfig: NextConfig = {
   },
   // The floating dev badge sits on top of the sidebar's Settings link.
   devIndicators: false,
+  // The built-in assistant used to be called soli_master; old links and bookmarks still work.
+  async redirects() {
+    return [{ source: "/vakil/soli_master", destination: "/vakil/lirava_master", permanent: true }];
+  },
+
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

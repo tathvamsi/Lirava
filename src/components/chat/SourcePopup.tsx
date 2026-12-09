@@ -13,7 +13,7 @@ import type { Citation } from "@/lib/types";
  * focus to the chip that opened it. Clicking outside also closes it (closedby="any", with a fallback below
  * for browsers that do not support it yet).
  */
-export function SourcePopup({ citation, onClose }: { citation: Citation; onClose: () => void }) {
+export function SourcePopup({ citation, onClose, onOpenDocument }: { citation: Citation; onClose: () => void; onOpenDocument?: (doc: { id: string; name: string; page?: number }) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -108,7 +108,18 @@ export function SourcePopup({ citation, onClose }: { citation: Citation; onClose
           </div>
         )}
 
-        {href && (
+        {href && citation.kind === "document" && citation.unit === "page" && onOpenDocument ? (
+          <button
+            type="button"
+            onClick={() => {
+              onOpenDocument({ id: citation.fileId, name: citation.name, page: citation.page });
+              onClose();
+            }}
+            className="btn-secondary mt-5 inline-flex"
+          >
+            Open at page {citation.page}
+          </button>
+        ) : href && (
           <a href={href} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-5 inline-flex">
             {citation.kind === "document" && citation.unit === "page" ? `Open at page ${citation.page}` : "Open file"}
             <ExternalLink className="size-3.5" />

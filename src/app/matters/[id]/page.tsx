@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import {
   answerCheckpoint,
@@ -28,6 +29,9 @@ import type { Conversation, Matter, MatterEvent } from "@/lib/types";
 import CaseFile from "@/components/matters/CaseFile";
 import CaseBrain from "@/components/matters/CaseBrain";
 import CaseAnalysis from "@/components/matters/CaseAnalysis";
+import type { ViewedDocument } from "@/components/chat/DocumentViewer";
+
+const DocumentViewer = dynamic(() => import("@/components/chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
 import KnowledgePicker from "@/components/knowledge/KnowledgePicker";
 import {
   deleteConversationLocally,
@@ -51,6 +55,7 @@ export default function MatterWorkspace({
   params: Promise<{ id: string }>;
 }) {
   const [matterId, setMatterId] = useState("");
+  const [viewing, setViewing] = useState<ViewedDocument | null>(null);
   const [matter, setMatter] = useState<Matter | null>(null);
   const [allMatters, setAllMatters] = useState<Matter[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -434,6 +439,10 @@ export default function MatterWorkspace({
                   href={`/api/files/${encodeURIComponent(document.id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setViewing({ id: document.id, name: document.name });
+                  }}
                   className="min-w-0 flex-1 truncate text-[14px] hover:underline"
                 >
                   {document.name}
@@ -486,6 +495,7 @@ export default function MatterWorkspace({
           </div>
         </div>
       )}
+      {viewing && <DocumentViewer key={`${viewing.id}-${viewing.page ?? 0}`} doc={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }
