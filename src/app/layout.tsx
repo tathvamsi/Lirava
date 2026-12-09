@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Serif_Display, Inter, JetBrains_Mono } from "next/font/google";
+import { Caveat, DM_Serif_Display, Inter, JetBrains_Mono } from "next/font/google";
 import { getSessionUser } from "@/lib/auth";
 import AppFrame from "@/components/AppFrame";
 import MotionScope from "@/components/MotionScope";
@@ -10,6 +10,8 @@ import "./globals.css";
 // browser warn that the files were "not used" and wasted a download).
 const display = DM_Serif_Display({ variable: "--font-dm-serif", subsets: ["latin"], weight: "400", display: "swap", preload: false });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+// The handwriting on the case map, which is drawn like a whiteboard. Loaded only when a map is on the page.
+const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["500", "700"], display: "swap", preload: false });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], display: "swap", preload: false });
 
 export const metadata: Metadata = {
@@ -31,7 +33,7 @@ export const viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
   return (
-    <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable} h-full`}>
+    <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable} ${hand.variable} h-full`}>
       <body className="flex h-full overflow-hidden">
         <MotionScope>
           <AppFrame hasUser={Boolean(user)}>{children}</AppFrame>

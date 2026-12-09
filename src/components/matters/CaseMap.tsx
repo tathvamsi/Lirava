@@ -4,11 +4,11 @@ import { useMemo, useRef, useState } from "react";
 import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { CaseNode, CaseNodeKind, CaseNodeStatus } from "@/lib/types";
 
-/** One colour per kind of item, so the map can be read at a glance. */
+/** Chalk colours on a dark board, one per kind of item, so the board can be read at a glance. */
 export const KIND_COLOR: Record<CaseNodeKind, string> = {
-  section: "#a1a1aa",
+  section: "#cbd5e1",
   party: "#60a5fa",
-  fact: "#34d399",
+  fact: "#4ade80",
   event: "#fbbf24",
   issue: "#f87171",
   law: "#a78bfa",
@@ -17,6 +17,69 @@ export const KIND_COLOR: Record<CaseNodeKind, string> = {
   question: "#fb923c",
   note: "#94a3b8",
 };
+const INK = "#f1f5f9";
+const HAND = 'var(--font-hand), "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+const STATUS_COLOR: Record<CaseNodeStatus, string> = { confirmed: "#4ade80", proposed: "#fbbf24", disputed: "#f87171" };
+
+// A seeded generator: the same item always gets the same wobble, so the board does not shimmer as it is dragged or redrawn.
+function rng(seed: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return () => {
+    h += 0x6d2b79f5;
+    let t = h;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const f = (n: number) => n.toFixed(1);
+
+/** A smooth curve through the points (Catmull-Rom turned into Bezier segments). */
+function through(pts: Array<[number, number]>): string {
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] ?? p2;
+    d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d;
+}
+
+/** A line as a hand would draw it: not quite straight, bowing a little to one side. */
+function penLine(x1: number, y1: number, x2: number, y2: number, seed: string, bow = 0.07): string {
+  const rand = rng(seed);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const amp = Math.min(22, len * bow);
+  const o1 = (rand() - 0.5) * 2 * amp;
+  const o2 = (rand() - 0.5) * 2 * amp;
+  return through([
+    [x1, y1],
+    [x1 + dx * 0.33 + nx * o1, y1 + dy * 0.33 + ny * o1],
+    [x1 + dx * 0.66 + nx * o2, y1 + dy * 0.66 + ny * o2],
+    [x2, y2],
+  ]);
+}
+
+/** A circle as a hand would draw it: slightly lopsided, and the pen overshoots where it started. */
+function penCircle(cx: number, cy: number, r: number, seed: string): string {
+  const rand = rng(seed);
+  const n = 9;
+  const start = rand() * Math.PI * 2;
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i <= n; i++) {
+    const a = start + (Math.PI * 2 * 1.08 * i) / n;
+    const rr = r * (0.95 + rand() * 0.1) + (i / n) * r * 0.07;
+    pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]);
+  }
+  return through(pts);
+}
 
 const SECTION_KIND: Record<string, CaseNodeKind> = {
   Parties: "party",
@@ -36,7 +99,7 @@ const SHORT: Record<string, string> = {
   "Open questions": "Questions",
 };
 
-const RELATION_COLOR = { supports: "#34d399", contradicts: "#f87171", cites: "#94a3b8" } as const;
+const RELATION_COLOR = { supports: "#4ade80", contradicts: "#f87171", cites: "#94a3b8" } as const;
 
 const W = 1200;
 const H = 820;
@@ -69,12 +132,6 @@ function layout(nodes: CaseNode[], filter: "all" | CaseNodeStatus): Branch[] {
   });
 }
 
-function ringProps(status: CaseNodeStatus) {
-  if (status === "confirmed") return { stroke: "#34d399", strokeWidth: 2.5 };
-  if (status === "disputed") return { stroke: "#f87171", strokeWidth: 2.5 };
-  return { stroke: "#fbbf24", strokeWidth: 2, strokeDasharray: "3 3" };
-}
-
 type Offsets = Record<string, { x: number; y: number }>;
 
 /** Where the lawyer moved things to is remembered per matter, in this browser. */
@@ -89,7 +146,7 @@ function loadOffsets(key?: string): Offsets {
 }
 
 /**
- * The case as a mind map: the matter in the centre, a branch for each section (parties, facts, dates, issues, law, arguments,
+ * The case as a mind map, drawn like chalk on a dark board: the matter in the centre, a branch for each section (parties, facts, dates, issues, law, arguments,
  * evidence, questions), and the items fanned out around each branch. Links the lawyer drew between items show as curves
  * (green supports, red contradicts, grey cites). Click a node to select it. Drag any item to move it, drag a branch to move it
  * with its items, drag the background to move around, and scroll to zoom. Moves are remembered.
@@ -195,7 +252,13 @@ export default function CaseMap({
   };
 
   return (
-    <div className="relative size-full">
+    <div
+      className="relative size-full overflow-hidden rounded-[inherit]"
+      style={{
+        background: "radial-gradient(120% 90% at 25% 10%, #20252c 0%, #181b21 65%, #121418 100%)",
+        boxShadow: "inset 0 0 0 1px #2c323b, inset 0 0 40px rgba(0,0,0,0.35)",
+      }}
+    >
       <svg
         ref={svgRef}
         viewBox={compact ? `0 0 ${W} ${H}` : viewBox}
@@ -225,12 +288,13 @@ export default function CaseMap({
           pan.current = null;
         }}
       >
-        {/* Branches */}
+        {/* Branches, drawn in the section's marker colour */}
         {branches.map((b) => (
-          <g key={`edges-${b.section.id}`} fill="none" opacity={selected ? 0.55 : 1}>
-            <path d={`M${CX} ${CY} Q${(CX + b.x) / 2} ${(CY + b.y) / 2 - 18} ${b.x} ${b.y}`} stroke={b.color} strokeWidth={3} opacity={0.5} />
+          <g key={`edges-${b.section.id}`} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={selected ? 0.6 : 1}>
+            <path d={penLine(CX, CY, b.x, b.y, `${b.section.id}-a`, 0.1)} stroke={b.color} strokeWidth={4.5} opacity={0.85} />
+            <path d={penLine(CX, CY, b.x, b.y, `${b.section.id}-b`, 0.1)} stroke={b.color} strokeWidth={1.5} opacity={0.45} />
             {b.items.map((p) => (
-              <path key={p.node.id} d={`M${b.x} ${b.y} Q${(b.x + p.x) / 2 + 8} ${(b.y + p.y) / 2 - 8} ${p.x} ${p.y}`} stroke={b.color} strokeWidth={1.5} opacity={0.4 * dim(p.node.id) + 0.1} />
+              <path key={p.node.id} d={penLine(b.x, b.y, p.x, p.y, `e-${p.node.id}`, 0.12)} stroke={b.color} strokeWidth={2.4} opacity={0.75 * dim(p.node.id)} />
             ))}
           </g>
         ))}
@@ -248,22 +312,24 @@ export default function CaseMap({
               return (
                 <path
                   key={`${n.id}-${l.to}-${l.relation}`}
-                  d={`M${a.x} ${a.y} Q${mx} ${my} ${z.x} ${z.y}`}
+                  d={through([[a.x, a.y], [mx, my], [z.x, z.y]])}
                   fill="none"
+                  strokeLinecap="round"
                   stroke={RELATION_COLOR[l.relation]}
-                  strokeWidth={active ? 3 : 1.75}
-                  strokeDasharray={l.relation === "cites" ? "2 5" : l.relation === "contradicts" ? "7 4" : undefined}
-                  opacity={active ? 0.95 : selected ? 0.15 : 0.5}
+                  strokeWidth={active ? 4 : 2.6}
+                  strokeDasharray={l.relation === "cites" ? "2 8" : l.relation === "contradicts" ? "12 7" : undefined}
+                  opacity={active ? 1 : selected ? 0.2 : 0.7}
                 />
               );
             }),
           )}
 
-        {/* Items */}
+        {/* Items: a marker dot, ringed in the colour of its status */}
         {branches.flatMap((b) =>
           b.items.map((p) => {
             const right = p.x >= b.x;
             const isSel = selectedId === p.node.id;
+            const status = STATUS_COLOR[p.node.status];
             return (
               <g
                 key={p.node.id}
@@ -285,11 +351,27 @@ export default function CaseMap({
                 }}
               >
                 <title>{p.node.title}</title>
-                <circle cx={p.x} cy={p.y} r={(isSel ? 15 : 10) * rs} fill={KIND_COLOR[p.node.kind]} opacity={isSel ? 1 : 0.9} />
-                <circle cx={p.x} cy={p.y} r={(isSel ? 18 : 13) * rs} fill="none" {...ringProps(p.node.status)} />
+                <circle cx={p.x} cy={p.y} r={(isSel ? 17 : 13) * rs} fill="transparent" />
+                <path d={penCircle(p.x, p.y, (isSel ? 9 : 7) * rs, `d-${p.node.id}`)} fill={KIND_COLOR[p.node.kind]} stroke={KIND_COLOR[p.node.kind]} strokeWidth={3} strokeLinecap="round" />
+                <path
+                  d={penCircle(p.x, p.y, (isSel ? 15 : 12) * rs, `r-${p.node.id}`)}
+                  fill="none"
+                  stroke={status}
+                  strokeWidth={isSel ? 3.4 : 2.4}
+                  strokeLinecap="round"
+                  strokeDasharray={p.node.status === "proposed" ? "5 6" : undefined}
+                />
                 {!compact && (!small || isSel) && (
-                  <text x={p.x + (right ? 22 * rs : -22 * rs)} y={p.y + 4 * rs} textAnchor={right ? "start" : "end"} fontSize={small ? 28 : isSel ? 15 : 12.5} fontWeight={isSel ? 600 : 400} className="fill-foreground">
-                    {clip(p.node.title, small ? 24 : isSel ? 40 : 20)}
+                  <text
+                    x={p.x + (right ? 22 * rs : -22 * rs)}
+                    y={p.y + 5 * rs}
+                    textAnchor={right ? "start" : "end"}
+                    fontSize={small ? 34 : isSel ? 22 : 18}
+                    fontWeight={isSel ? 700 : 500}
+                    fill={INK}
+                    style={{ fontFamily: HAND }}
+                  >
+                    {clip(p.node.title, small ? 24 : isSel ? 40 : 22)}
                   </text>
                 )}
               </g>
@@ -297,9 +379,14 @@ export default function CaseMap({
           }),
         )}
 
-        {/* Sections */}
+        {/* Sections: circled and highlighted, with the name underlined */}
         {branches.map((b) => {
           const isSel = selectedId === b.section.id;
+          const r = (isSel ? 42 : 36) * (big ? 1.25 : 1);
+          const name = SHORT[b.section.title] ?? b.section.title;
+          const above = b.y < CY - 20; // the name goes on the outer side, away from the lines to the centre
+          const size = big ? 36 : 24;
+          const half = Math.min(150, name.length * size * 0.24);
           return (
             <g
               key={b.section.id}
@@ -319,22 +406,26 @@ export default function CaseMap({
                 }
               }}
             >
-              <circle cx={b.x} cy={b.y} r={(isSel ? 40 : 34) * (big ? 1.25 : 1)} fill={b.color} opacity={0.18} />
-              <circle cx={b.x} cy={b.y} r={(isSel ? 40 : 34) * (big ? 1.25 : 1)} fill="none" stroke={b.color} strokeWidth={isSel ? 4 : 2.5} />
-              <text x={b.x} y={b.y + (big ? 10 : 7)} textAnchor="middle" fontSize={big ? 30 : 22} fontWeight={600} className="fill-foreground">
+              <circle cx={b.x} cy={b.y} r={r + 8} fill="transparent" />
+              <path d={penCircle(b.x, b.y, r, `s-${b.section.id}`)} fill={b.color} fillOpacity={0.14} stroke={b.color} strokeWidth={isSel ? 5 : 3.6} strokeLinecap="round" strokeLinejoin="round" />
+              {isSel && <path d={penCircle(b.x, b.y, r + 7, `s2-${b.section.id}`)} fill="none" stroke={b.color} strokeWidth={2} strokeLinecap="round" opacity={0.6} />}
+              <text x={b.x} y={b.y + (big ? 12 : 9)} textAnchor="middle" fontSize={big ? 36 : 28} fontWeight={700} fill={INK} style={{ fontFamily: HAND }}>
                 {b.total}
               </text>
-              <text x={b.x} y={b.y + (big ? 64 : 56)} textAnchor="middle" fontSize={big ? 27 : 16} className="fill-foreground/80">
-                {big ? (SHORT[b.section.title] ?? b.section.title) : b.section.title}
+              <text x={b.x} y={above ? b.y - r - size * 0.45 : b.y + r + size * 0.95} textAnchor="middle" fontSize={size} fontWeight={700} fill={b.color} style={{ fontFamily: HAND }}>
+                {name}
               </text>
+              <path d={penLine(b.x - half, above ? b.y - r - size * 0.3 : b.y + r + size * 1.15, b.x + half, above ? b.y - r - size * 0.3 : b.y + r + size * 1.15, `u-${b.section.id}`, 0.05)} fill="none" stroke={b.color} strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
             </g>
           );
         })}
 
-        {/* The matter */}
+        {/* The matter, in highlighter */}
         <g>
-          <circle cx={CX} cy={CY} r={big ? 66 : 56} className="fill-brand" opacity={0.95} />
-          <text x={CX} y={CY + 5} textAnchor="middle" fontSize={big ? 24 : 15} fontWeight={700} className="fill-background">
+          <path d={penCircle(CX, CY, big ? 70 : 60, "centre-fill")} fill="#fde047" fillOpacity={0.2} stroke="none" />
+          <path d={penCircle(CX, CY, big ? 70 : 60, "centre")} fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" />
+          <path d={penCircle(CX, CY, big ? 76 : 66, "centre-2")} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" opacity={0.5} />
+          <text x={CX} y={CY + 6} textAnchor="middle" fontSize={big ? 30 : 24} fontWeight={700} fill={INK} style={{ fontFamily: HAND }}>
             {clip(title, big ? 12 : 16)}
           </text>
         </g>

@@ -75,6 +75,17 @@ export default function Sidebar() {
   const [movingId, setMovingId] = useState<string | null>(null);
   const sidebarWidth = useSidebarWidth();
   const [resizing, setResizing] = useState(false);
+  useEffect(() => {
+    if (!resizing) return;
+    // While the edge is being dragged, nothing on the page should get selected or change the cursor.
+    const { userSelect, cursor } = document.body.style;
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+    return () => {
+      document.body.style.userSelect = userSelect;
+      document.body.style.cursor = cursor;
+    };
+  }, [resizing]);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const profileRef = useRef<HTMLDivElement | null>(null);
 
@@ -821,7 +832,7 @@ export default function Sidebar() {
           role="separator"
           tabIndex={collapsed ? -1 : 0}
           title="Resize sidebar"
-          className={`absolute inset-y-0 right-0 z-20 hidden w-6 touch-pan-y cursor-col-resize transition-colors md:block ${resizing ? "bg-brand/35" : "hover:bg-brand/25"}`}
+          className={`group absolute inset-y-0 right-0 z-20 hidden w-3 touch-none cursor-col-resize select-none outline-none md:block after:absolute after:inset-y-0 after:right-0 after:w-px after:transition-colors ${resizing ? "after:w-0.5 after:bg-foreground/50" : "after:bg-transparent hover:after:bg-foreground/30 focus-visible:after:bg-foreground/50"}`}
           onPointerDown={(event) => {
             if (collapsed) return;
             event.preventDefault();
