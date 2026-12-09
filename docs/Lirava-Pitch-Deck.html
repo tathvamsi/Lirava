@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lirava — Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #14161a;
+    --desk: #0f1114;
+    --card: #1d2026;
+    --card-2: #242830;
+    --border: #2f343f;
+    --text: #eef0f4;
+    --muted: #9aa1ae;
+    --coral: #d95b38;
+    --coral-read: #eb7e5f;
+    --green: #4fb37f;
+    --amber: #d9a043;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--desk); color: var(--text); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+  .stage { position: relative; width: 100vw; height: 100vh; display: grid; place-items: center; padding: 24px 24px 68px; }
+  .deck { position: relative; width: min(1240px, 100%); aspect-ratio: 16 / 9; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.55); }
+  .slide { position: absolute; inset: 0; padding: 54px 68px; display: none; flex-direction: column; justify-content: space-between; background: radial-gradient(900px circle at 90% -10%, rgba(217, 91, 56, 0.10), transparent 60%), var(--bg); }
+  .slide.active { display: flex; }
+  .slide-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--coral-read); }
+  .brand-chip { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--coral); }
+  h1 { font-family: "DM Serif Display", Georgia, serif; font-size: clamp(38px, 4.4vw, 60px); font-weight: 400; line-height: 1.06; letter-spacing: -0.02em; margin-top: 12px; }
+  h2 { font-family: Inter, sans-serif; font-size: clamp(26px, 2.8vw, 38px); font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; margin-top: 10px; }
+  .lead { font-size: clamp(16px, 1.45vw, 21px); line-height: 1.5; color: var(--muted); max-width: 780px; margin-top: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 26px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 26px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; }
+  .card-accent { border-left: 3px solid var(--coral); }
+  .card h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+  .card p, .card li { font-size: 14.5px; line-height: 1.52; color: var(--muted); }
+  .card ul { padding-left: 18px; display: grid; gap: 6px; }
+  .tag { display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--coral-read); margin-bottom: 10px; }
+  .tag.ok { color: var(--green); border-color: rgba(79,179,127,0.35); }
+  .tag.warn { color: var(--amber); border-color: rgba(217,160,67,0.35); }
+  .stat { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); }
+  .stat span { color: var(--coral-read); }
+  .table { width: 100%; border-collapse: collapse; margin-top: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .table th, .table td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+  .table th { font-family: "JetBrains Mono", monospace; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); background: var(--card-2); }
+  .table tr:last-child td { border-bottom: none; }
+  .slide-foot { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 14px; }
+  .notes { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(920px, 92vw); background: #1d2026ee; backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; font-size: 13.5px; line-height: 1.5; color: var(--text); display: none; z-index: 20; }
+  .notes.open { display: block; }
+  .hud { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); padding: 7px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); z-index: 30; }
+  .hud button { background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 12.5px; }
+  .hud button:hover { border-color: var(--coral-read); }
+  .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--card-2); }
+  .progress > div { height: 100%; background: var(--coral); transition: width 200ms ease; }
+  .overview { position: fixed; inset: 0; background: rgba(15,17,20,0.95); z-index: 40; display: none; padding: 36px; overflow: auto; }
+  .overview.open { display: block; }
+  .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: 1240px; margin: 20px auto 0; }
+  .ov-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; cursor: pointer; text-align: left; color: var(--text); }
+  .ov-card:hover { border-color: var(--coral); }
+  @media print {
+    html, body { overflow: visible; height: auto; background: #14161a; }
+    .stage { display: block; padding: 0; height: auto; }
+    .deck { width: 100%; aspect-ratio: auto; border: none; box-shadow: none; }
+    .slide { position: relative; display: flex !important; page-break-after: always; min-height: 100vh; }
+    .hud, .notes, .overview, .progress { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="deck" id="deck">
+    <!-- 1 -->
+    <section class="slide active" data-note="Lirava is not another generic chat box. It is a matter-centred workspace designed around how Indian advocates prepare a brief, verify law, and draft pleadings.">
+      <div class="slide-head"><span class="eyebrow">01 · Introduction</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <span class="tag">Indian Litigation AI Workspace</span>
+        <h1>Walk into court ready.</h1>
+        <p class="lead">Matter-centred case memory, quote-verified fact extraction, pinpoint source citations, and court-ready drafting for Indian advocates and chambers.</p>
+        <div class="grid-3">
+          <div class="card card-accent"><h3>Matter-Centred</h3><p>Chats, papers, timelines, and drafts stay anchored to one case—not scattered across browser tabs.</p></div>
+          <div class="card card-accent"><h3>Quote-Verified</h3><p>Extracted facts require verbatim quotes tied to exact page numbers before entering your record.</p></div>
+          <div class="card card-accent"><h3>Citation-Checked</h3><p>Every statute and Supreme Court reference is checked against our legal library post-generation.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · AI Legal Workspace</span><span>Slide 1 / 11</span></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide" data-note="At 11:42 PM before a bail hearing, advocates aren't short on legal skill—they are buried in unindexed PDFs, regional statements, and fragmented notes.">
+      <div class="slide-head"><span class="eyebrow">02 · The Problem</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>11:42 PM in chambers—buried in paper.</h2>
+        <p class="lead">Before a morning hearing, an advocate faces 180+ pages of FIRs, chargesheets, witness statements, notices, and mixed-language records.</p>
+        <div class="grid-3">
+          <div class="card"><span class="tag warn">Time Drain</span><h3>Hours Lost Hunting Facts</h3><p>Cross-checking dates across FIRs, remand orders, and client briefs manually eats preparation time before every listing.</p></div>
+          <div class="card"><span class="tag warn">Fragmented Context</span><h3>Chats Reset Every Time</h3><p>Generic chat tools forget the case facts, parties, and prior hearings whenever you start a new thread.</p></div>
+          <div class="card"><span class="tag warn">Courtroom Risk</span><h3>Hallucinated Law</h3><p>Unverified citations or confusing old IPC/CrPC sections with BNS/BNSS/BSA 2023 destroys credibility in front of the Bench.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Problem Statement</span><span>Slide 2 / 11</span></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide" data-note="Litigation doesn't forgive plausible-sounding hallucinations. Lawyers need verification built into the workflow itself.">
+      <div class="slide-head"><span class="eyebrow">03 · Why Generic AI Fails</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Built for courtroom scrutiny, not plausible guesses.</h2>
+        <table class="table">
+          <thead><tr><th>Generic AI Chatbots</th><th>Lirava Legal Workspace</th></tr></thead>
+          <tbody>
+            <tr><td>Answers from opaque parametric memory</td><td>Ties answers to <strong>file name, page number, and exact excerpt</strong></td></tr>
+            <tr><td>Invents SCC / AIR / SC citations cleanly</td><td>Runs a <strong>deterministic Citation Check</strong> against the legal library</td></tr>
+            <tr><td>Fills missing facts confidently</td><td>Surfaces explicit <strong>Gaps</strong> whenever the record is silent</td></tr>
+            <tr><td>Mixes pre- and post-July 2024 codes</td><td>Distinguishes <strong>BNS/BNSS/BSA 2023</strong> vs. <strong>IPC/CrPC/IEA</strong> with date checks</td></tr>
+            <tr><td>Stateless single chats</td><td>Persistent <strong>Matter Case File</strong> &amp; lawyer-confirmed <strong>Case Tree</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-foot"><span>Lirava · Differentiation</span><span>Slide 3 / 11</span></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide" data-note="Lirava follows a four-step litigation workflow from brief handover to court-ready export.">
+      <div class="slide-head"><span class="eyebrow">04 · Product Overview</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>One workspace from bundle upload to court filing.</h2>
+        <div class="grid-4">
+          <div class="card"><span class="tag">01 · Handover</span><h3>Create the Matter</h3><p>5-step guided intake records parties, court, key dates, urgency, deadline, and papers.</p></div>
+          <div class="card"><span class="tag">02 · Index</span><h3>Read Every Page</h3><p>Extracts PDFs, Word docs, tables, and scans (OCR/vision) into a page-level searchable record.</p></div>
+          <div class="card"><span class="tag">03 · Verify</span><h3>Research &amp; Confirm</h3><p>Multiple chats share one matter memory tree; every source opens at its exact page.</p></div>
+          <div class="card"><span class="tag">04 · Draft</span><h3>Edit &amp; Export</h3><p>Split-screen Artifact Board renders court-margin drafts for Word (.docx) or PDF export.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Workflow</span><span>Slide 4 / 11</span></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide" data-note="Every extracted fact must match a verbatim quote in the papers, and stays proposed until the lawyer confirms it.">
+      <div class="slide-head"><span class="eyebrow">05 · Anti-Hallucination Core</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Quote-verified Case File &amp; Case Knowledge Tree.</h2>
+        <div class="grid-2">
+          <div class="card card-accent">
+            <span class="tag ok">Verbatim-Quote Gate</span>
+            <h3>Zero Invented Case Facts</h3>
+            <ul>
+              <li>Extracts parties, dated chronology, facts, and claims window-by-window.</li>
+              <li>Every item <strong>must carry a word-for-word quote</strong> from the source paper.</li>
+              <li>Page numbers are resolved deterministically from the text—never guessed by the model.</li>
+              <li>Anything unverified is automatically dropped.</li>
+            </ul>
+          </div>
+          <div class="card card-accent">
+            <span class="tag">Human-in-the-Loop</span>
+            <h3>Structured Matter Knowledge Tree</h3>
+            <ul>
+              <li>Organizes 8 sections: Parties, Facts, Chronology, Issues, Law, Arguments, Evidence, Open Questions.</li>
+              <li>Links relationships (<em>supports, contradicts, cites</em>).</li>
+              <li>Extracted items remain <strong>Proposed</strong> until you mark them <strong>Confirmed</strong> or <strong>Disputed</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Case Brain</span><span>Slide 5 / 11</span></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide" data-note="Structured answers put the bottom line first, show clickable page excerpts, and verify citations deterministically after generation.">
+      <div class="slide-head"><span class="eyebrow">06 · Verification UX</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Bottom line first. Sources one click away.</h2>
+        <div class="grid-3">
+          <div class="card"><span class="tag">Answer Blocks</span><h3>Clear Hierarchy</h3><p>Answers open with a <strong>Bottom line</strong> and certainty badge, followed by analysis, explicit <strong>Gaps</strong>, and a <strong>Next move</strong>.</p></div>
+          <div class="card"><span class="tag">Source Popups</span><h3>Exact Page &amp; Excerpt</h3><p>Click any <code>[D1]</code>, <code>[S1]</code>, or <code>[T1]</code> chip to inspect the verbatim passage and jump straight to that PDF page.</p></div>
+          <div class="card"><span class="tag ok">Citation Check</span><h3>Post-Generation Audit</h3><p>Deterministically flags verified statutes/SC cases, mismatches, uncovered reporters, and 1 July 2024 code cutoffs.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Citation Discipline</span><span>Slide 6 / 11</span></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide" data-note="Four specialist modes route behind a single interface without forcing the lawyer to juggle four separate tools.">
+      <div class="slide-head"><span class="eyebrow">07 · Specialist Workflows</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Four specialist legal modes behind one bar.</h2>
+        <div class="grid-4">
+          <div class="card card-accent"><span class="tag">Research</span><h3>Nyaya</h3><p>Statutory analysis, Supreme Court ratio extraction, and BNS / BNSS / BSA transition checks.</p></div>
+          <div class="card card-accent"><span class="tag">Drafting</span><h3>Vakil</h3><p>Bail applications, Sec. 138 NI Act notices, quashing petitions, and plaints with intake checklists.</p></div>
+          <div class="card card-accent"><span class="tag">Audit</span><h3>Pramaan</h3><p>Chronology matrices, FIR vs. witness contradictions, Sec. 63 BSA audits, cross-exam prep.</p></div>
+          <div class="card card-accent"><span class="tag">Deadlines</span><h3>Docket</h3><p>Limitation period calculations, next-date hearing briefs, and filing compliance checklists.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Multi-Agent Routing</span><span>Slide 7 / 11</span></div>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide" data-note="Indian litigation spans English and regional scripts; Lirava translates queries for English statute search and supports Word export for Indic scripts.">
+      <div class="slide-head"><span class="eyebrow">08 · Multilingual &amp; Drafting</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Built for India's languages and courtrooms.</h2>
+        <div class="grid-2">
+          <div class="card">
+            <span class="tag">Regional Languages</span>
+            <h3>Query &amp; Draft Across Scripts</h3>
+            <p>Ask questions in Hindi, Marathi, Kannada, Tamil, Telugu, Malayalam, Bengali, Gujarati, and more. Lirava translates legal queries into English search terms behind the scenes while keeping citations in checkable form.</p>
+          </div>
+          <div class="card">
+            <span class="tag">Artifact Board</span>
+            <h3>Edit Live &amp; Export to Court Format</h3>
+            <p>Split-screen workspace with Court Paper view, rich-text TipTap editor, interactive action-plan checklists, and one-click export to <strong>Word (.docx)</strong> (full Indic Unicode) and <strong>PDF</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Drafting &amp; Languages</span><span>Slide 8 / 11</span></div>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide" data-note="Beyond single chats, Lirava gives solo advocates and firms private libraries, scheduled hearing prep, and external workspace connectors.">
+      <div class="slide-head"><span class="eyebrow">09 · Chamber Power Features</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Everything a chamber needs around the brief.</h2>
+        <div class="grid-3">
+          <div class="card"><h3>Personal Knowledge Bases</h3><p>Upload your own trusted orders, briefs, and templates and attach them to any chat or matter.</p></div>
+          <div class="card"><h3>Scheduled Automations</h3><p>Run recurring daily or weekday prompts (IST) for morning hearing-prep summaries.</p></div>
+          <div class="card"><h3>Notes, Memory &amp; Connectors</h3><p>Private working notes, standing court preferences, and OAuth connectors (Drive, Gmail, Calendar, Notion).</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Practice Workspace</span><span>Slide 9 / 11</span></div>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide" data-note="Our data pipeline and evaluation suite are built around real statutory texts and multi-document litigation scenarios.">
+      <div class="slide-head"><span class="eyebrow">10 · Corpus &amp; Engineering Foundation</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <h2>Grounded in statutory text and Supreme Court records.</h2>
+        <div class="grid-3">
+          <div class="card"><div class="stat">16<span> Acts</span></div><p style="margin-top:8px">BNS, BNSS, BSA, IPC, CrPC, IEA, Constitution, CPC, Contract Act, NI Act, Limitation Act, NDPS, PMLA, POCSO, PCA, IT Act, SC/ST Act.</p></div>
+          <div class="card"><div class="stat">38,397<span> SC</span></div><p style="margin-top:8px">Deduplicated Supreme Court judgment records (1950–2026) with mined SCC, AIR, SCC OnLine &amp; SCALE parallel citations.</p></div>
+          <div class="card"><div class="stat">5<span> Cases</span></div><p style="margin-top:8px">Multi-document test suite covering Murder Bail, Anticipatory Bail (Kannada), Sec. 138 NI Act, SC/ST Act, and Habeas Corpus (Hindi).</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Corpus &amp; Evaluation</span><span>Slide 10 / 11</span></div>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide" data-note="Focus next on real consented case files, OCR on scanned bundles, and onboarding early pilot advocates.">
+      <div class="slide-head"><span class="eyebrow">11 · Next Steps &amp; Call to Action</span><span class="brand-chip"><span class="brand-dot"></span>Lirava</span></div>
+      <div>
+        <span class="tag">Pilot Program</span>
+        <h1>Stop searching.<br />Walk into court ready.</h1>
+        <p class="lead">Bring one active case bundle. Let Lirava index the papers, build your verified Case File, check every citation, and produce your first court-ready draft.</p>
+        <div class="grid-2">
+          <div class="card card-accent"><h3>Immediate Roadmap</h3><p>Validate on real consented case files &amp; scans, expand judgment paragraph verification, and refine Section 138 &amp; bail workflows with pilot chambers.</p></div>
+          <div class="card card-accent"><h3>Join an Early Pilot</h3><p>Hands-on onboarding for solo litigators and chambers looking to cut brief-prep hours without sacrificing citation accuracy.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Lirava · Pilot &amp; Roadmap</span><span>Slide 11 / 11</span></div>
+    </section>
+
+    <div class="progress"><div id="bar" style="width: 9.09%"></div></div>
+  </div>
+</div>
+
+<div class="notes" id="notes"></div>
+<div class="overview" id="overview">
+  <div style="max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;">
+    <h2 style="margin:0;font-size:22px;">All Slides</h2>
+    <button onclick="toggleOverview()" style="background:#242830;color:#eef0f4;border:1px solid #2f343f;border-radius:8px;padding:8px 14px;cursor:pointer;">Close (G / Esc)</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<div class="hud">
+  <button onclick="prev()">← Prev</button>
+  <span id="counter">1 / 11</span>
+  <button onclick="next()">Next →</button>
+  <button onclick="toggleNotes()">Notes (N)</button>
+  <button onclick="toggleOverview()">Grid (G)</button>
+  <button onclick="window.print()">Print / PDF</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const bar = document.getElementById('bar');
+  const counter = document.getElementById('counter');
+  const notes = document.getElementById('notes');
+  const overview = document.getElementById('overview');
+  const ovGrid = document.getElementById('ovGrid');
+  let idx = 0;
+
+  slides.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'ov-card';
+    const title = (s.querySelector('h1,h2')?.textContent || 'Slide ' + (i + 1)).trim();
+    const ey = (s.querySelector('.eyebrow')?.textContent || '').trim();
+    btn.innerHTML = `<div style="font-family:monospace;font-size:11px;color:#eb7e5f;margin-bottom:6px">${ey}</div><div style="font-size:15px;font-weight:600">${title}</div>`;
+    btn.onclick = () => { go(i); toggleOverview(false); };
+    ovGrid.appendChild(btn);
+  });
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    bar.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    notes.textContent = slides[idx].dataset.note || '';
+  }
+  function go(n) { idx = Math.max(0, Math.min(slides.length - 1, n)); render(); }
+  function next() { go(idx + 1); }
+  function prev() { go(idx - 1); }
+  function toggleNotes() { notes.classList.toggle('open'); }
+  function toggleOverview(force) { overview.classList.toggle('open', force); }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+    else if (e.key.toLowerCase() === 'g') toggleOverview();
+    else if (e.key === 'Escape') { overview.classList.remove('open'); notes.classList.remove('open'); }
+  });
+  render();
+</script>
+</body>
+</html>
