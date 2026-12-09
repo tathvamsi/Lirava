@@ -108,7 +108,7 @@ export function SourcePopup({ citation, onClose, onOpenDocument }: { citation: C
           </div>
         )}
 
-        {href && citation.kind === "document" && citation.unit === "page" && onOpenDocument ? (
+        {citation.kind === "document" && onOpenDocument ? (
           <button
             type="button"
             onClick={() => {
@@ -117,7 +117,7 @@ export function SourcePopup({ citation, onClose, onOpenDocument }: { citation: C
             }}
             className="btn-secondary mt-5 inline-flex"
           >
-            Open at page {citation.page}
+            {citation.unit === "page" ? `Open at page ${citation.page}` : `Open section ${citation.page}`}
           </button>
         ) : href && (
           <a href={href} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-5 inline-flex">

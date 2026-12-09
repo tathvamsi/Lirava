@@ -145,10 +145,19 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
     const timer = setTimeout(() => setCaseOpen(stored === null ? Boolean(panelMatterId) && wide : stored === "1" && wide), 0);
     return () => clearTimeout(timer);
   }, [panelMatterId]);
-  const rightPane: "artifact" | "case" | null = activeArtifactId ? "artifact" : caseOpen ? "case" : null;
+  const [openDocument, setOpenDocument] = useState<ViewedDocument | null>(null);
+  // A new chat, or an artifact opening, replaces the paper that was open beside the chat.
+  const [docOwner, setDocOwner] = useState<string | null>(null);
+  const viewedDocument = openDocument && docOwner === `${convId}|${activeArtifactId ?? ""}` ? openDocument : null;
+  const showDocument = (doc: ViewedDocument | null) => {
+    setOpenDocument(doc);
+    setDocOwner(doc ? `${convId}|${activeArtifactId ?? ""}` : null);
+  };
+  const rightPane: "artifact" | "case" | "document" | null = viewedDocument ? "document" : activeArtifactId ? "artifact" : caseOpen ? "case" : null;
   const toggleCasePanel = () => {
     const next = rightPane !== "case";
     if (next) setActiveArtifact(null);
+    showDocument(null);
     setCaseOpen(next);
     try {
       localStorage.setItem("lirava.casePanel", next ? "1" : "0");
@@ -166,7 +175,6 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
     setActiveArtifact(latest?.id ?? null);
   }, [convId]);
   // Stable between renders, so rows that did not change are not re-rendered while an answer streams in.
-  const [openDocument, setOpenDocument] = useState<ViewedDocument | null>(null);
   const openCitation = useCallback((citation: Citation) => {
     setOpenSource({ citation, convId });
   }, [convId]);
@@ -505,7 +513,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
                             vakil={vakil}
                             isStreaming={isLastReply && working}
                             onOpenSource={openCitation}
-                            onOpenDocument={setOpenDocument}
+                            onOpenDocument={showDocument}
                             onRegenerate={isLastReply && !working ? regenerate : undefined}
                             requestText={m.role === "vakil" ? requestBefore(shown, i) : null}
                             answeredText={m.role === "vakil" ? (shown.slice(i + 1).find((n) => n.role === "user")?.text ?? null) : null}
@@ -565,7 +573,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
           conversationId={convId}
           messages={messages}
           onOpenSource={openCitation}
-          onOpenDocument={setOpenDocument}
+          onOpenDocument={showDocument}
           onClose={toggleCasePanel}
           width={Math.min(effectiveBoardWidth, 400)}
         />
@@ -589,9 +597,21 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
         </>
       )}
 
-      {/* The source behind a citation: a pop-up over the chat, not a side pane. */}
-      {openDocument && <DocumentViewer key={`${openDocument.id}-${openDocument.page ?? 0}`} doc={openDocument} onClose={() => setOpenDocument(null)} />}
-      {openSource && <SourcePopup key={`${openSource.label}-${openSource.kind === "document" ? `${openSource.fileId}-${openSource.page}` : openSource.title}`} citation={openSource} onClose={() => setOpenSource(null)} onOpenDocument={setOpenDocument} />}
+      {/* A case paper: opened in the board beside the chat, like an artifact. */}
+      {rightPane === "document" && viewedDocument && (
+        <>
+          <PaneSplitter
+            onPointerDown={handleSplitterPointerDown}
+            onDoubleClick={handleResetSplit}
+            isDragging={isResizingSplit}
+            chatPercent={Math.max(10, Math.min(90, Math.round(((containerWidth - effectiveBoardWidth) / (containerWidth || 1)) * 100)))}
+            boardPercent={Math.max(10, Math.min(90, Math.round((effectiveBoardWidth / (containerWidth || 1)) * 100)))}
+          />
+          <DocumentViewer key={`${viewedDocument.id}-${viewedDocument.page ?? 0}`} variant="panel" width={effectiveBoardWidth} doc={viewedDocument} onClose={() => showDocument(null)} />
+        </>
+      )}
+      {/* The source behind a citation: a pop-up over the chat. */}
+      {openSource && <SourcePopup key={`${openSource.label}-${openSource.kind === "document" ? `${openSource.fileId}-${openSource.page}` : openSource.title}`} citation={openSource} onClose={() => setOpenSource(null)} onOpenDocument={showDocument} />}
     </div>
   );
 }

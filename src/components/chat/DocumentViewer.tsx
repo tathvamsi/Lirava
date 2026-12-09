@@ -12,8 +12,10 @@ type TextDoc = { name: string; unit: string; pages: Array<{ page: number; text: 
  * they are; every paper can also be read as the text Lirava extracted from it (the only view a Word file or an OCR'd scan has).
  * A native modal <dialog>: the page behind goes inert, Esc and a click outside close it, and focus returns to what opened it.
  */
-export function DocumentViewer({ doc, onClose }: { doc: ViewedDocument; onClose: () => void }) {
+export function DocumentViewer({ doc, onClose, variant = "dialog", width }: { doc: ViewedDocument; onClose: () => void; variant?: "dialog" | "panel"; width?: number }) {
+  const panel = variant === "panel";
   const ref = useRef<HTMLDialogElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [original, setOriginal] = useState<{ url: string; kind: "pdf" | "image" } | null>(null);
   const [text, setText] = useState<TextDoc | null>(null);
   const [tab, setTab] = useState<"original" | "text">("original");
@@ -21,8 +23,8 @@ export function DocumentViewer({ doc, onClose }: { doc: ViewedDocument; onClose:
 
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+    if (!panel && dialog && !dialog.open) dialog.showModal();
+  }, [panel]);
 
   useEffect(() => {
     let active = true;
@@ -58,10 +60,11 @@ export function DocumentViewer({ doc, onClose }: { doc: ViewedDocument; onClose:
   // Reading as text: bring the cited page into view.
   useEffect(() => {
     if (tab !== "text" || !doc.page) return;
-    ref.current?.querySelector(`[data-page="${doc.page}"]`)?.scrollIntoView({ block: "start" });
-  }, [tab, text, doc.page]);
+    (panel ? bodyRef.current : ref.current)?.querySelector(`[data-page="${doc.page}"]`)?.scrollIntoView({ block: "start" });
+  }, [tab, text, doc.page, panel]);
 
   const dismiss = async () => {
+    if (panel) return onClose();
     const dialog = ref.current;
     if (!dialog || !dialog.open || dialog.hasAttribute("data-closing")) return;
     dialog.setAttribute("data-closing", "");
@@ -79,19 +82,8 @@ export function DocumentViewer({ doc, onClose }: { doc: ViewedDocument; onClose:
 
   const tabClass = (active: boolean) => `h-8 rounded-lg px-3 text-[12.5px] transition-colors ${active ? "bg-highlight font-medium text-foreground" : "text-muted hover:text-foreground"}`;
 
-  return (
-    <dialog
-      ref={ref}
-      {...({ closedby: "any" } as object)}
-      aria-labelledby="document-viewer-title"
-      onClose={onClose}
-      onCancel={(event) => {
-        event.preventDefault();
-        void dismiss();
-      }}
-      onClick={closeOnBackdrop}
-      className="source-popup document-viewer"
-    >
+  const inner = (
+    <>
       <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
         <FileText className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
         <h1 id="document-viewer-title" className="min-w-0 flex-1 truncate text-[14.5px] font-medium text-foreground">
@@ -148,6 +140,30 @@ export function DocumentViewer({ doc, onClose }: { doc: ViewedDocument; onClose:
           </div>
         )}
       </div>
+    </>
+  );
+
+  if (panel) {
+    return (
+      <aside aria-label={`Document: ${doc.name}`} ref={bodyRef} style={{ width }} className="flex h-full min-h-0 shrink-0 flex-col border-l border-border bg-background max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:!w-full">
+        {inner}
+      </aside>
+    );
+  }
+  return (
+    <dialog
+      ref={ref}
+      {...({ closedby: "any" } as object)}
+      aria-labelledby="document-viewer-title"
+      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        void dismiss();
+      }}
+      onClick={closeOnBackdrop}
+      className="source-popup document-viewer"
+    >
+      {inner}
     </dialog>
   );
 }
