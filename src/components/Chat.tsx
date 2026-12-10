@@ -16,7 +16,6 @@ import {
   addConversationLocally,
   addMessageLocally,
   deleteConversationLocally,
-  getState,
   mergeMessages,
   removeMessageLocally,
   renameConversationLocally,
@@ -171,14 +170,13 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
       /* the choice just is not remembered */
     }
   };
-  // Switching chats closes the previous chat's panel and opens the new chat's latest document or plan, if it has one.
+  // Opening or switching to a chat never opens a document or plan by itself: its card in the chat opens it. The one exception to
+  // closing is a new chat getting its id, so a document being created by that first message stays open.
+  const previousConvId = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    const latest = convId
-      ? getState().artifacts
-          .filter((a) => a.conversationId === convId && (a.kind === "plan" || a.kind === "legal_paper" || a.kind === "contract"))
-          .sort((a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0))[0]
-      : undefined;
-    setActiveArtifact(latest?.id ?? null);
+    const previous = previousConvId.current;
+    previousConvId.current = convId;
+    if (previous !== null) setActiveArtifact(null);
   }, [convId]);
   // Stable between renders, so rows that did not change are not re-rendered while an answer streams in.
   const openCitation = useCallback((citation: Citation) => {
