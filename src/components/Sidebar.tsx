@@ -501,15 +501,15 @@ export default function Sidebar() {
           collapsed
             ? "md:w-0 md:min-w-0 md:max-w-0 md:opacity-0 md:pointer-events-none md:border-r-0"
             : "md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)] md:opacity-100 md:border-r md:border-border"
-        } overflow-hidden w-[260px] max-w-[85vw]`}
+        } overflow-hidden w-[280px] max-w-[88vw]`}
       >
-        <div className="flex h-full w-[280px] min-w-[280px] max-w-[280px] shrink-0 flex-col md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
+        <div className="flex h-full w-full min-w-0 max-w-full shrink-0 flex-col md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
           {/* Header */}
           <div className="flex h-14 shrink-0 items-center gap-1 px-3">
             <Wordmark className="mr-auto pl-1" />
             <button
               type="button"
-              className={`flex size-8 items-center justify-center text-foreground/60 transition-colors hover:text-foreground ${searching ? "text-foreground" : ""}`}
+              className={`flex size-10 items-center justify-center text-foreground/60 transition-colors hover:text-foreground md:size-8 ${searching ? "text-foreground" : ""}`}
               onClick={() => (searching ? closeSearch() : setSearching(true))}
               title="Search chats"
               aria-label="Search chats"
@@ -518,7 +518,7 @@ export default function Sidebar() {
             </button>
             <Link
               href={newChatHref}
-              className="motion-card flex size-8 items-center justify-center rounded-lg text-foreground/60 transition-colors hover:bg-highlight hover:text-foreground"
+              className="motion-card flex size-10 items-center justify-center rounded-lg text-foreground/60 transition-colors hover:bg-highlight hover:text-foreground md:size-8"
               title="New chat"
               aria-label="New chat"
             >
@@ -554,7 +554,7 @@ export default function Sidebar() {
 
           <Link
             href={newChatHref}
-            className="mx-2 mb-5 flex h-8 items-center gap-2 rounded-lg bg-highlight px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-highlight"
+              className="mx-2 mb-5 flex h-10 items-center gap-2 rounded-lg bg-highlight px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-highlight md:h-8"
           >
             <SquarePen className="size-4" strokeWidth={1.75} />
             New chat

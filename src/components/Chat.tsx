@@ -143,8 +143,10 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
       /* storage can be blocked; fall back to the default */
     }
     const wide = typeof window !== "undefined" && window.innerWidth >= 1280;
-    // Read after the first paint so the server and browser render the same page; the panel then opens.
-    const timer = setTimeout(() => setCaseOpen(stored === null ? Boolean(panelMatterId) && wide : stored === "1" && wide), 0);
+    // Read after the first paint so the server and browser render the same page.
+    // Keep matter chats focused on the conversation by default; the case panel
+    // remains available from the header and remembers an explicit user choice.
+    const timer = setTimeout(() => setCaseOpen(stored === "1" && wide), 0);
     return () => clearTimeout(timer);
   }, [panelMatterId]);
   const [openDocument, setOpenDocument] = useState<ViewedDocument | null>(null);
@@ -534,7 +536,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
         </div>
 
         {/* Composer — same max-width column, pinned to bottom */}
-        {!fresh && <div className="w-full min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">
+        {!fresh && <div className="w-full min-w-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
           {unanswered && !sendError && (
             <div className={`${COL} mb-2`}>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2 text-[13px] text-muted">
@@ -902,7 +904,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
           </div>
         </div>
       </div>
-      <p className="mt-2 text-center text-[12px] text-foreground/55">
+      <p className="mt-2 text-center text-[11px] leading-4 text-foreground/55 sm:text-[12px]">
         Enter to send · Shift+Enter for a new line · / for commands · Lirava can make mistakes. Check important info.
       </p>
     </div>

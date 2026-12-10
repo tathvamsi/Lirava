@@ -41,9 +41,9 @@ export function CasePanel({
     <aside
       aria-label="Case map"
       style={{ ["--case-width" as string]: `${width}px` }}
-      className="fixed inset-0 z-40 flex min-h-0 flex-col bg-background lg:static lg:z-auto lg:w-[var(--case-width)] lg:shrink-0 lg:border-l lg:border-border"
+      className="fixed inset-0 z-40 flex min-h-0 min-w-0 flex-col overflow-hidden bg-background lg:static lg:z-auto lg:w-[var(--case-width)] lg:shrink-0 lg:border-l lg:border-border"
     >
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-4">
         <div role="tablist" aria-label="Case" className="flex min-w-0 flex-1 gap-1">
           {([["map", "Case map"], ["documents", "Documents"]] as const).map(([id, label]) => (
             <button
@@ -52,13 +52,13 @@ export function CasePanel({
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`h-8 rounded-lg px-3 text-[13px] transition-colors ${tab === id ? "bg-highlight font-medium text-foreground" : "text-muted hover:text-foreground"}`}
+              className={`h-10 rounded-lg px-3 text-[13px] transition-colors sm:h-8 ${tab === id ? "bg-highlight font-medium text-foreground" : "text-muted hover:text-foreground"}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="btn-quiet size-8 shrink-0 p-0">
+        <button type="button" onClick={onClose} aria-label="Close" className="btn-quiet size-11 shrink-0 p-0 sm:size-8">
           <X className="size-4" />
         </button>
       </div>

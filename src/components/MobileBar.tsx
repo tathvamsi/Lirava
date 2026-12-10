@@ -13,7 +13,7 @@ export function MenuButton() {
     <>
       <button
         type="button"
-        className="btn-quiet size-9 shrink-0 p-0 md:hidden"
+        className="btn-quiet size-11 shrink-0 p-0 md:hidden"
         onClick={() => setSidebarOpen(true)}
         aria-label="Open menu"
       >
@@ -68,10 +68,10 @@ export default function MobileBar() {
   const pathname = usePathname();
   if (pathname.startsWith("/vakil/")) return null;
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 md:hidden">
+    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 md:hidden">
       <MenuButton />
       <Wordmark className="mr-auto" />
-      <Link href="/" className="btn-quiet size-9 p-0" aria-label="New chat">
+      <Link href="/" className="btn-quiet size-11 p-0" aria-label="New chat">
         <SquarePen className="size-4" strokeWidth={1.75} />
       </Link>
     </div>

@@ -37,6 +37,7 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
   const [error, setError] = useState<string | null>(null);
   const [party, setParty] = useState("");
   const [later, setLater] = useState(false);
+  const [readoutOpen, setReadoutOpen] = useState(false);
   const started = useRef(false);
   // Held in a ref so a new callback from the page each render does not restart the analysis.
   const changed = useRef(onChange);
@@ -218,22 +219,35 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
             )}
           </div>
 
-          <Highlights analysis={analysis} />
+          <details
+            open={readoutOpen}
+            onToggle={(event) => setReadoutOpen(event.currentTarget.open)}
+            className="group rounded-xl border border-border"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[13px] font-medium text-foreground [&::-webkit-details-marker]:hidden">
+              <span>View case readout</span>
+              <span className="text-[12px] text-muted group-open:hidden">Key dates, people, and sources</span>
+              <span className="hidden text-[12px] text-muted group-open:inline">Hide supporting details</span>
+            </summary>
+            <div className="space-y-6 border-t border-border px-4 py-4">
+              <Highlights analysis={analysis} />
 
-          {sides && (
-            <div>
-              <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-foreground"><Users className="size-4 text-muted" strokeWidth={1.75} /> Who is who, from the papers</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <People title="Accused" people={sides.accused} tone="accused" />
-                <People title="Victim" people={sides.victims} />
-                <People title="Complainant / informant" people={sides.complainants} />
-                <People title="Witnesses" people={sides.witnesses} />
-              </div>
-              {!sides.accused.length && !sides.victims.length && !sides.complainants.length && (
-                <p className="text-[13px] text-muted">The papers do not name anyone as accused, victim or complainant yet.</p>
+              {sides && (
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-foreground"><Users className="size-4 text-muted" strokeWidth={1.75} /> Who is who, from the papers</p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <People title="Accused" people={sides.accused} tone="accused" />
+                    <People title="Victim" people={sides.victims} />
+                    <People title="Complainant / informant" people={sides.complainants} />
+                    <People title="Witnesses" people={sides.witnesses} />
+                  </div>
+                  {!sides.accused.length && !sides.victims.length && !sides.complainants.length && (
+                    <p className="text-[13px] text-muted">The papers do not name anyone as accused, victim or complainant yet.</p>
+                  )}
+                </div>
               )}
             </div>
-          )}
+          </details>
         </div>
       )}
     </section>

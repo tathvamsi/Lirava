@@ -212,6 +212,75 @@ function columns(nodes: CaseNode[], filter: "all" | CaseNodeStatus, mode: "small
 
 const layout = (nodes: CaseNode[], filter: "all" | CaseNodeStatus, mode: Mode): World => (mode === "radial" ? radial(nodes, filter) : columns(nodes, filter, mode));
 
+/** A quiet overview for the matter page: the case is read as sections and review work, not as a tiny diagram. */
+function CompactCaseOverview({
+  title,
+  nodes,
+  onSelect,
+  filter,
+}: {
+  title: string;
+  nodes: CaseNode[];
+  onSelect: (id: string) => void;
+  filter: "all" | CaseNodeStatus;
+}) {
+  const sections = nodes.filter((n) => n.kind === "section").sort((a, b) => a.position - b.position);
+  const itemsFor = (section: CaseNode) => itemsOf(nodes, section, filter);
+  const total = nodes.filter((n) => n.kind !== "section").length;
+  const toReview = nodes.filter((n) => n.kind !== "section" && n.status === "proposed").length;
+
+  return (
+    <div className="relative size-full overflow-y-auto rounded-[inherit] bg-[#14171c] p-3 text-slate-100">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Case overview</p>
+          <h3 className="mt-1 truncate text-[14px] font-semibold text-slate-100">{title}</h3>
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${toReview ? "bg-amber-400/15 text-amber-200" : "bg-emerald-400/15 text-emerald-200"}`}>
+          {toReview ? `${toReview} to review` : "Up to date"}
+        </span>
+      </div>
+
+      <div className="mb-3 rounded-xl border border-slate-700/80 bg-slate-900/45 px-3 py-2.5">
+        <p className="text-[11px] text-slate-400">Matter context</p>
+        <p className="mt-1 text-[13px] text-slate-100">{total} items across {sections.length} sections</p>
+        <p className="mt-1 text-[11px] text-slate-400">Choose a section to inspect the papers and links.</p>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {sections.map((section) => {
+          const items = itemsFor(section);
+          const review = items.filter((item) => item.status === "proposed").length;
+          const first = items[0];
+          const label = SHORT[section.title] ?? section.title;
+          return (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => onSelect(section.id)}
+              aria-label={`${section.title}, ${items.length} ${items.length === 1 ? "item" : "items"}`}
+              className="group min-w-0 rounded-xl border border-slate-700/80 bg-slate-900/35 p-3 text-left transition-colors hover:border-slate-500 hover:bg-slate-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              style={{ borderLeftColor: colorOf(section), borderLeftWidth: 3 }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[12px] font-semibold text-slate-100">{label}</span>
+                <span className="shrink-0 text-[11px] text-slate-400">{items.length}</span>
+              </div>
+              <p className="mt-1.5 truncate text-[11px] text-slate-400">{first?.title ?? "Nothing here yet"}</p>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[10px]">
+                <span className="text-slate-500">Open section</span>
+                {review > 0 && <span className="text-amber-200">{review} to review</span>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mt-3 text-center text-[10px] text-slate-500">The full relationship map is available inside the case tree.</p>
+    </div>
+  );
+}
+
 /** How far the lawyer moved each thing from where the layout puts it. Kept as a distance, not a position, so a change to the layout (or new items) never throws old moves out of place. */
 type Offsets = Record<string, { x: number; y: number }>;
 
@@ -356,7 +425,9 @@ export default function CaseMap({
     onSelect(id);
   };
 
-  return (
+  return compact ? (
+    <CompactCaseOverview title={title} nodes={nodes} onSelect={onSelect} filter={filter} />
+  ) : (
     <div
       className="relative size-full overflow-hidden rounded-[inherit]"
       style={{
