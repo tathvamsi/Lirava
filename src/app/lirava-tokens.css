@@ -18,6 +18,9 @@
   --lirava-charcoal: oklch(25% 0.014 260);
   --lirava-success: oklch(66% 0.13 150);
   --lirava-tint: oklch(27% 0.014 260);
+  /* Cool information states separate operational signals from Lirava's coral action colour. */
+  --lirava-info: oklch(72% 0.10 220);
+  --lirava-info-soft: oklch(25% 0.028 220);
   --lirava-on-dark: oklch(94% 0.006 260);
   --lirava-on-dark-muted: oklch(70% 0.012 260);
   --lirava-paper-ink: oklch(94% 0.006 260);
@@ -26,8 +29,8 @@
   --lirava-focus: oklch(69% 0.14 30);
   --lirava-desk: oklch(13% 0.012 260);
   --lirava-radius-sm: 6px;
-  --lirava-radius-md: 10px;
-  --lirava-radius-lg: 14px;
+  --lirava-radius-md: 8px;
+  --lirava-radius-lg: 12px;
   --lirava-shadow: 0 12px 28px oklch(8% 0.014 260 / 34%);
   --lirava-shadow-elevated: 0 20px 48px oklch(8% 0.014 260 / 45%);
   --lirava-press-groove: inset 0 -1px 0 oklch(100% 0.006 260 / 8%);

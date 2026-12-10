@@ -29,6 +29,7 @@ import type { Conversation, Matter, MatterEvent } from "@/lib/types";
 import CaseFile from "@/components/matters/CaseFile";
 import CaseBrain from "@/components/matters/CaseBrain";
 import CaseAnalysis from "@/components/matters/CaseAnalysis";
+import MatterNextAction from "@/components/matters/MatterNextAction";
 import KnowledgePicker from "@/components/knowledge/KnowledgePicker";
 import {
   deleteConversationLocally,
@@ -316,16 +317,19 @@ export default function MatterWorkspace({
           Your matter has started. Lirava is reading the papers and will work out the parties, court and kind of case, then ask which side we are on.
         </p>
       )}
+      <MatterNextAction matter={matter} matterId={matterId} documents={documents} events={events} chatHref={chatHref} />
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         <div className="min-w-0">
-          <CaseFile events={events} chatHref={chatHref} onAnswer={answer} />
+          <div id="case-file">
+            <CaseFile events={events} chatHref={chatHref} onAnswer={answer} />
+          </div>
           <CaseAnalysis onChange={refreshMatter} preparing={justCreated} matterId={matterId} readableDocuments={documents.filter((d) => d.status === "ready").length} />
           {actionError && (
             <p role="alert" className="mt-6 text-[13px] text-red-300">
               {actionError}
             </p>
           )}
-          <section className="mt-10">
+          <section id="matter-chats" className="mt-10">
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-2xl">Chats in this matter</h2>
           <span className="text-[12px] text-foreground/45">

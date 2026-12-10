@@ -95,6 +95,20 @@ const SECTION_KIND: Record<string, CaseNodeKind> = {
   "Open questions": "question",
 };
 
+const KIND_LABEL: Record<CaseNodeKind, string> = {
+  section: "Section",
+  party: "Party",
+  fact: "Fact",
+  event: "Event",
+  issue: "Issue",
+  law: "Law",
+  argument: "Argument",
+  allegation: "Allegation",
+  evidence: "Evidence",
+  question: "Question",
+  note: "Note",
+};
+
 const SHORT: Record<string, string> = {
   Chronology: "Dates",
   "Law and authorities": "Law",
@@ -115,8 +129,8 @@ type Mode = "radial" | "small" | "full";
 
 /** Spacing for the readable layouts: a fixed gap between leaves, so every label has room and none can overlap. */
 const GEO = {
-  small: { gap: 46, secX: 92, leafX: 158, r: 28, chars: 14, font: 15 },
-  full: { gap: 48, secX: 300 - 125, leafX: 300, r: 36, chars: 26, font: 16 },
+  small: { gap: 58, secX: 92, leafX: 158, r: 28, chars: 14, font: 15, cardW: 190 },
+  full: { gap: 64, secX: 300 - 125, leafX: 300, r: 36, chars: 26, font: 16, cardW: 280 },
 } as const;
 
 /** A label over at most two lines, breaking at a space where it can. */
@@ -181,7 +195,7 @@ function columns(nodes: CaseNode[], filter: "all" | CaseNodeStatus, mode: "small
     }),
   );
   const heights = prepared.map((list) => list.reduce((sum, x) => sum + x.band, 0));
-  const w = 2 * (g.leafX + 26 + g.chars * g.font * 0.58) + 40;
+  const w = 2 * (g.leafX + g.cardW / 2) + 80;
   const h = Math.max(...heights, 200) + 90;
   const cx = w / 2;
   const cy = h / 2;
@@ -500,12 +514,14 @@ export default function CaseMap({
             }),
           )}
 
-        {/* Items: a marker dot, ringed in the colour of its status */}
+        {/* Evidence cards: the map keeps its chalk strokes, but the content reads like a case board. */}
         {branches.flatMap((b) =>
           b.items.map((p) => {
-            const right = p.x >= b.x;
             const isSel = selectedId === p.node.id;
             const status = STATUS_COLOR[p.node.status];
+            const lines = geo ? wrap(p.node.title, geo.chars) : [];
+            const cardW = geo?.cardW ?? 0;
+            const cardH = geo ? Math.max(42, lines.length * geo.font * 1.1 + 20) : 0;
             return (
               <g
                 key={p.node.id}
@@ -527,41 +543,61 @@ export default function CaseMap({
                 }}
               >
                 <title>{p.node.title}</title>
-                <circle cx={p.x} cy={p.y} r={(isSel ? 17 : 13) * rs} fill="transparent" />
-                <path d={penCircle(p.x, p.y, (isSel ? 9 : 7) * rs, `d-${p.node.id}`)} fill={KIND_COLOR[p.node.kind]} stroke={KIND_COLOR[p.node.kind]} strokeWidth={3} strokeLinecap="round" />
-                <path
-                  d={penCircle(p.x, p.y, (isSel ? 15 : 12) * rs, `r-${p.node.id}`)}
-                  fill="none"
-                  stroke={status}
-                  strokeWidth={isSel ? 3.4 : 2.4}
-                  strokeLinecap="round"
-                  strokeDasharray={p.node.status === "proposed" ? "5 6" : undefined}
-                />
-                {geo && (() => {
-                  const lines = wrap(p.node.title, geo.chars);
-                  const x = p.x + (right ? 18 * rs : -18 * rs);
-                  return (
+                {geo ? (
+                  <>
+                    <rect
+                      x={p.x - cardW / 2}
+                      y={p.y - cardH / 2}
+                      width={cardW}
+                      height={cardH}
+                      rx={mode === "small" ? 10 : 12}
+                      fill={KIND_COLOR[p.node.kind]}
+                      fillOpacity={isSel ? 0.24 : 0.12}
+                      stroke={status}
+                      strokeWidth={isSel ? 3.2 : 2}
+                      strokeDasharray={p.node.status === "proposed" ? "7 6" : undefined}
+                    />
+                    <circle cx={p.x - cardW / 2 + 16} cy={p.y - cardH / 2 + 16} r={4.5} fill={KIND_COLOR[p.node.kind]} />
                     <text
-                      x={x}
-                      y={p.y + 5 - (lines.length - 1) * (geo.font * 0.55)}
-                      textAnchor={right ? "start" : "end"}
+                      x={p.x - cardW / 2 + 28}
+                      y={p.y - cardH / 2 + 20}
+                      fontSize={geo.font - 3}
+                      fontWeight={600}
+                      fill={KIND_COLOR[p.node.kind]}
+                      style={{ fontFamily: SANS }}
+                    >
+                      {KIND_LABEL[p.node.kind]}
+                    </text>
+                    <text
+                      x={p.x - cardW / 2 + 16}
+                      y={p.y - (lines.length - 1) * (geo.font * 0.55) + 8}
+                      textAnchor="start"
                       fontSize={geo.font}
                       fontWeight={isSel ? 700 : 500}
                       fill={isSel ? "#ffffff" : INK}
-                      stroke={HALO}
-                      strokeWidth={3}
-                      paintOrder="stroke"
-                      strokeLinejoin="round"
                       style={{ fontFamily: SANS }}
                     >
                       {lines.map((line, i) => (
-                        <tspan key={i} x={x} dy={i === 0 ? 0 : geo.font * 1.1}>
+                        <tspan key={i} x={p.x - cardW / 2 + 16} dy={i === 0 ? 0 : geo.font * 1.1}>
                           {line}
                         </tspan>
                       ))}
                     </text>
-                  );
-                })()}
+                  </>
+                ) : (
+                  <>
+                    <circle cx={p.x} cy={p.y} r={(isSel ? 17 : 13) * rs} fill="transparent" />
+                    <path d={penCircle(p.x, p.y, (isSel ? 9 : 7) * rs, `d-${p.node.id}`)} fill={KIND_COLOR[p.node.kind]} stroke={KIND_COLOR[p.node.kind]} strokeWidth={3} strokeLinecap="round" />
+                    <path
+                      d={penCircle(p.x, p.y, (isSel ? 15 : 12) * rs, `r-${p.node.id}`)}
+                      fill="none"
+                      stroke={status}
+                      strokeWidth={isSel ? 3.4 : 2.4}
+                      strokeLinecap="round"
+                      strokeDasharray={p.node.status === "proposed" ? "5 6" : undefined}
+                    />
+                  </>
+                )}
               </g>
             );
           }),
@@ -591,14 +627,15 @@ export default function CaseMap({
               );
             })}
 
-        {/* Sections: circled and highlighted, with the name underlined */}
+        {/* Sections: structured cards in the readable board, chalk circles in the compact overview. */}
         {branches.map((b) => {
           const isSel = selectedId === b.section.id;
           const r = geo ? geo.r + (isSel ? 4 : 0) : Math.max((isSel ? 42 : 36) * 1.25, t(isSel ? 18 : 15));
           const name = SHORT[b.section.title] ?? b.section.title;
-          const above = geo ? true : b.y < cy - 20; // the name goes on the outer side, away from the lines to the centre
           const size = geo ? geo.font : t(14);
           const half = Math.min(geo ? 70 : t(60), name.length * size * 0.3);
+          const sectionW = geo ? Math.max(112, name.length * size * 0.58 + 30) : 0;
+          const sectionH = geo ? 54 : 0;
           return (
             <g
               key={b.section.id}
@@ -618,16 +655,22 @@ export default function CaseMap({
                 }
               }}
             >
-              <circle cx={b.x} cy={b.y} r={r + 8} fill="transparent" />
-              <path d={penCircle(b.x, b.y, r, `s-${b.section.id}`)} fill={b.color} fillOpacity={0.14} stroke={b.color} strokeWidth={isSel ? 5 : 3.6} strokeLinecap="round" strokeLinejoin="round" />
-              {isSel && <path d={penCircle(b.x, b.y, r + 7, `s2-${b.section.id}`)} fill="none" stroke={b.color} strokeWidth={2} strokeLinecap="round" opacity={0.6} />}
-              <text x={b.x} y={b.y + t(6)} textAnchor="middle" fontSize={t(17)} fontWeight={700} fill={INK} style={{ fontFamily: SANS }}>
-                {b.total}
-              </text>
-              <text x={b.x} y={above ? b.y - r - (geo ? 10 : size * 0.5) : b.y + r + size * 1.05} textAnchor="middle" fontSize={size} fontWeight={700} fill={b.color} stroke={HALO} strokeWidth={t(3)} paintOrder="stroke" strokeLinejoin="round" style={{ fontFamily: SANS }}>
-                {name}
-              </text>
-              <path d={penLine(b.x - half, above ? b.y - r - (geo ? 6 : size * 0.3) : b.y + r + size * 1.3, b.x + half, above ? b.y - r - (geo ? 6 : size * 0.3) : b.y + r + size * 1.3, `u-${b.section.id}`, 0.05)} fill="none" stroke={b.color} strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+              {geo ? (
+                <>
+                  <rect x={b.x - sectionW / 2} y={b.y - sectionH / 2} width={sectionW} height={sectionH} rx={12} fill={b.color} fillOpacity={isSel ? 0.28 : 0.16} stroke={b.color} strokeWidth={isSel ? 4.5 : 3} />
+                  <text x={b.x} y={b.y - 3} textAnchor="middle" fontSize={size} fontWeight={700} fill={INK} style={{ fontFamily: SANS }}>{name}</text>
+                  <text x={b.x} y={b.y + 17} textAnchor="middle" fontSize={size - 3} fontWeight={600} fill={b.color} style={{ fontFamily: SANS }}>{b.total} {b.total === 1 ? "item" : "items"}</text>
+                </>
+              ) : (
+                <>
+                  <circle cx={b.x} cy={b.y} r={r + 8} fill="transparent" />
+                  <path d={penCircle(b.x, b.y, r, `s-${b.section.id}`)} fill={b.color} fillOpacity={0.14} stroke={b.color} strokeWidth={isSel ? 5 : 3.6} strokeLinecap="round" strokeLinejoin="round" />
+                  {isSel && <path d={penCircle(b.x, b.y, r + 7, `s2-${b.section.id}`)} fill="none" stroke={b.color} strokeWidth={2} strokeLinecap="round" opacity={0.6} />}
+                  <text x={b.x} y={b.y + t(6)} textAnchor="middle" fontSize={t(17)} fontWeight={700} fill={INK} style={{ fontFamily: SANS }}>{b.total}</text>
+                  <text x={b.x} y={b.y - r - size * 0.5} textAnchor="middle" fontSize={size} fontWeight={700} fill={b.color} stroke={HALO} strokeWidth={t(3)} paintOrder="stroke" strokeLinejoin="round" style={{ fontFamily: SANS }}>{name}</text>
+                  <path d={penLine(b.x - half, b.y - r - size * 0.3, b.x + half, b.y - r - size * 0.3, `u-${b.section.id}`, 0.05)} fill="none" stroke={b.color} strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+                </>
+              )}
             </g>
           );
         })}

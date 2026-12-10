@@ -20,12 +20,14 @@
   --destructive: var(--lirava-destructive);
   --success: var(--lirava-success);
   --warning: var(--lirava-warning);
+  --info: var(--lirava-info);
+  --info-soft: var(--lirava-info-soft);
   color-scheme: dark;
 }
 
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), Georgia, ui-serif, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --leading-tight: 1.1;
@@ -65,6 +67,8 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-on-dark: var(--lirava-on-dark);
   --color-on-dark-muted: var(--lirava-on-dark-muted);
   --color-paper-ink: var(--lirava-paper-ink);
@@ -169,6 +173,15 @@ html {
 @utility surface {
   @apply rounded-xl border border-border bg-card;
   background-image: var(--lirava-texture-cotton);
+}
+
+@utility surface-raised {
+  @apply rounded-2xl border border-border bg-card shadow-elevated;
+  background-image: var(--lirava-texture-cotton);
+}
+
+@utility surface-operational {
+  @apply rounded-lg border border-info/25 bg-info-soft/55;
 }
 
 /* Hairline page frame, warmtd for paper. */

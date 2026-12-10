@@ -133,7 +133,7 @@ export default function CaseAnalysis({ matterId, readableDocuments, preparing = 
   const victimSide = [...(sides?.victims ?? []), ...(sides?.complainants ?? [])];
 
   return (
-    <section aria-label="Case analysis" className="mt-10">
+    <section id="case-analysis" aria-label="Case analysis" className="mt-10">
       <div className="flex items-center gap-3">
         <h2 className="flex-1 font-serif text-[20px] tracking-tight">What counsel found in the papers</h2>
         <button type="button" disabled={busy} onClick={() => void run(true)} className="btn-quiet inline-flex items-center gap-1.5 px-2.5 text-[12.5px]" title="Read the papers again">
