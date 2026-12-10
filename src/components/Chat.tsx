@@ -39,6 +39,8 @@ import type { ViewedDocument } from "./chat/DocumentViewer";
 const DocumentViewer = dynamic(() => import("./chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
 const CasePanel = dynamic(() => import("./chat/CasePanel").then((m) => m.CasePanel), { ssr: false });
 import { PlanActions } from "./chat/PlanActions";
+import { FeedbackForm, useAnswerFeedback } from "@/components/chat/AnswerFeedback";
+import MatterApprovals from "@/components/chat/MatterApprovals";
 import { SlashMenu, slashOptionId } from "./chat/SlashMenu";
 import { expandSlashCommand, filterSlashCommands, slashCommandFor, slashQuery, type SlashCommand } from "@/lib/slashCommands";
 import { WorkTrace, type TraceRow } from "./chat/WorkTrace";
@@ -50,7 +52,7 @@ import { detectLegalDocument } from "@/lib/artifacts/detector";
 import { parseToolCalls, toolIcon } from "@/lib/tool-calls";
 import { stripThinkingBlocks } from "@/lib/strip-thinking";
 import { buildConversationTitle } from "@/lib/conversation-title";
-import type { Attachment, Citation, DocumentArtifact, Vakil, Message } from "@/lib/types";
+import type { AnswerFeedback, Attachment, Citation, DocumentArtifact, Vakil, Message } from "@/lib/types";
 
 // ── History loader ───────────────────────────────────────────────────────────
 const historyLoads = new Map<string, Promise<true>>();
@@ -473,6 +475,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
               <div className={`${COL} flex flex-col items-center justify-center gap-6`}>
                 <Welcome />
                 <div className="w-full">
+                  <MatterApprovals matterId={panelMatterId} />
                   <Composer key="new-centered" vakil={vakil} onSend={send} onStop={stop} submitting={busy} draft={draft} context={matterLabel} />
                 </div>
               </div>
@@ -564,6 +567,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
             </div>
           )}
           <div className={COL}>
+            <MatterApprovals matterId={panelMatterId} />
             <Composer key={convId ?? "new"} vakil={vakil} onSend={send} onStop={stop} submitting={busy} draft={draft} context={matterLabel} conversationId={convId} />
           </div>
         </div>}
@@ -1265,15 +1269,15 @@ export const MessageRow = memo(function MessageRow({
         {!isStreaming && <CitationCheck messageId={m.id} />}
 
         {/* Message action icons below the document card (Claude style) */}
-        <MessageActions text={visibleText} onRegenerate={onRegenerate} />
+        <MessageActions text={visibleText} onRegenerate={onRegenerate} messageId={m.id} conversationId={m.conversationId} feedback={m.feedback} canRate={!isStreaming} />
       </div>
     </div>
   );
 });
 
-function MessageActions({ text, onRegenerate }: { text: string; onRegenerate?: () => void }) {
+function MessageActions({ text, onRegenerate, messageId, conversationId, feedback, canRate }: { text: string; onRegenerate?: () => void; messageId: string; conversationId?: string | null; feedback?: AnswerFeedback | null; canRate: boolean }) {
   const [copied, setCopied] = useState(false);
-  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  const fb = useAnswerFeedback(messageId, canRate ? conversationId : null, feedback);
 
   const copyText = async () => {
     try {
@@ -1284,45 +1288,55 @@ function MessageActions({ text, onRegenerate }: { text: string; onRegenerate?: (
   };
 
   return (
-    <div className="mt-2.5 flex items-center gap-0.5 text-foreground/60 opacity-70 transition-opacity hover:opacity-100">
-      <button
-        type="button"
-        onClick={copyText}
-        className="btn-quiet size-7 p-0 rounded-md hover:text-foreground"
-        title={copied ? "Copied" : "Copy to clipboard"}
-        aria-label="Copy message"
-      >
-        {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
-      </button>
-      <button
-        type="button"
-        onClick={() => setVote(vote === "up" ? null : "up")}
-        className={`btn-quiet size-7 p-0 rounded-md hover:text-foreground ${vote === "up" ? "text-foreground bg-highlight" : ""}`}
-        title="Good response"
-        aria-label="Good response"
-      >
-        <ThumbsUp className="size-3.5" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setVote(vote === "down" ? null : "down")}
-        className={`btn-quiet size-7 p-0 rounded-md hover:text-foreground ${vote === "down" ? "text-foreground bg-highlight" : ""}`}
-        title="Bad response"
-        aria-label="Bad response"
-      >
-        <ThumbsDown className="size-3.5" />
-      </button>
-      {onRegenerate && (
+    <div className="mt-2.5">
+      <div className="flex items-center gap-0.5 text-foreground/60 opacity-70 transition-opacity hover:opacity-100">
         <button
           type="button"
-          onClick={onRegenerate}
+          onClick={copyText}
           className="btn-quiet size-7 p-0 rounded-md hover:text-foreground"
-          title="Ask again for a fresh answer"
-          aria-label="Regenerate response"
+          title={copied ? "Copied" : "Copy to clipboard"}
+          aria-label="Copy message"
         >
-          <RotateCcw className="size-3.5" />
+          {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
         </button>
-      )}
+        <button
+          type="button"
+          onClick={() => void fb.vote("up")}
+          disabled={!fb.canRate}
+          aria-pressed={fb.rating === "up"}
+          className={`btn-quiet size-7 p-0 rounded-md hover:text-foreground disabled:opacity-40 ${fb.rating === "up" ? "text-foreground bg-highlight" : ""}`}
+          title="Good response"
+          aria-label="Good response"
+        >
+          <ThumbsUp className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => void fb.vote("down")}
+          disabled={!fb.canRate}
+          aria-pressed={fb.rating === "down"}
+          className={`btn-quiet size-7 p-0 rounded-md hover:text-foreground disabled:opacity-40 ${fb.rating === "down" ? "text-foreground bg-highlight" : ""}`}
+          title="Bad response"
+          aria-label="Bad response"
+        >
+          <ThumbsDown className="size-3.5" />
+        </button>
+        {onRegenerate && (
+          <button
+            type="button"
+            onClick={onRegenerate}
+            className="btn-quiet size-7 p-0 rounded-md hover:text-foreground"
+            title="Ask again for a fresh answer"
+            aria-label="Regenerate response"
+          >
+            <RotateCcw className="size-3.5" />
+          </button>
+        )}
+        <span role="status" className="ml-2 text-[12px] text-foreground/60">
+          {fb.error ? <span className="text-destructive">{fb.error}</span> : fb.thanks ? "Thanks, that helps us improve." : ""}
+        </span>
+      </div>
+      {fb.formOpen && <FeedbackForm onSend={fb.send} onSkip={fb.closeForm} />}
     </div>
   );
 }

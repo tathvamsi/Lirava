@@ -87,6 +87,14 @@ export type DocumentArtifact = {
   updatedAt: number;
 };
 
+/** A lawyer's thumbs on one answer, with the reason and comment they gave on a thumbs down. */
+export type AnswerFeedback = {
+  rating: "up" | "down";
+  reason?: string | null;
+  comment?: string | null;
+  shareContext?: boolean;
+};
+
 export type Message = {
   id: string;
   vakilId: string;
@@ -98,6 +106,7 @@ export type Message = {
   attachments?: Attachment[] | null;
   citations?: Citation[] | null;
   artifactId?: string | null;
+  feedback?: AnswerFeedback | null;
   channelId?: string | null; // set for messages in a group channel (vakilId is the author, or the lead for user posts)
   conversationId?: string | null;
   createdAt: number;

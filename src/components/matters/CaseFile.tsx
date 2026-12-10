@@ -35,7 +35,7 @@ export default function CaseFile({
   );
 }
 
-function Checkpoint({ event, chatHref, onAnswer }: { event: MatterEvent; chatHref: string | null; onAnswer: (eventId: string, resolution: "approved" | "changes", note: string) => Promise<string | null> }) {
+export function Checkpoint({ event, chatHref, onAnswer }: { event: MatterEvent; chatHref: string | null; onAnswer: (eventId: string, resolution: "approved" | "changes", note: string) => Promise<string | null> }) {
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<"approved" | "changes" | null>(null);

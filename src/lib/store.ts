@@ -59,6 +59,14 @@ const upsert = <T extends { id: string }>(list: T[], item: T): T[] => {
   next[i] = item;
   return next;
 };
+/**
+ * Puts a message into the list, keeping the thumbs the lawyer already gave it. A message that arrives again (when an answer
+ * finishes, or is re-sent by the server) does not carry that vote, and replacing the old copy would silently drop it.
+ */
+const upsertMessage = (list: Message[], item: Message): Message[] => {
+  const before = list.find((x) => x.id === item.id);
+  return upsert(list, before?.feedback && !item.feedback ? { ...item, feedback: before.feedback } : item);
+};
 const without = <T extends { id: string }>(list: T[], id: string) => list.filter((x) => x.id !== id);
 
 export function activeVakilId(): string | null {
@@ -152,7 +160,7 @@ export function updateConversationMatterLocally(id: string, matterId: string | n
 }
 
 export function addMessageLocally(message: Message) {
-  set({ messages: upsert(state.messages, message) });
+  set({ messages: upsertMessage(state.messages, message) });
 }
 
 export function removeMessageLocally(id: string) {
@@ -199,7 +207,7 @@ function apply(ev: ServerEvent) {
     case "vakil_deleted":
       return set({ vakils: without(state.vakils, ev.id), messages: state.messages.filter((m) => m.vakilId !== ev.id) });
     case "message": {
-      set({ messages: upsert(state.messages, ev.data) });
+      set({ messages: upsertMessage(state.messages, ev.data) });
       if (ev.data.vakilId === activeVakilId() && document.visibilityState === "visible") markRead(ev.data.vakilId);
       return;
     }
@@ -403,6 +411,11 @@ export function mergeMessages(list: Message[]) {
   const known = new Set(state.messages.map((m) => m.id));
   const extra = list.filter((m) => !known.has(m.id));
   if (extra.length) set({ messages: [...extra, ...state.messages].sort((a, b) => a.createdAt - b.createdAt) });
+}
+
+/** Records the thumbs the lawyer gave an answer (null clears it), so it shows again when they return to the chat. */
+export function setAnswerFeedback(messageId: string, feedback: Message["feedback"]) {
+  set({ messages: state.messages.map((m) => (m.id === messageId ? { ...m, feedback } : m)) });
 }
 
 /** Current state, for code outside React. */
