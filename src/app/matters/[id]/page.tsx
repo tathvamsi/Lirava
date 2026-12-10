@@ -21,10 +21,10 @@ import {
   setMatterArchived,
   getMatterFile,
   listMatterConversations,
-  listMatters,
   moveConversationToMatter,
   setConversationFlags,
 } from "@/app/actions";
+import { getClientMatters, invalidateClientMatters } from "@/lib/client-cache";
 import type { Conversation, Matter, MatterEvent } from "@/lib/types";
 import CaseFile from "@/components/matters/CaseFile";
 import CaseBrain from "@/components/matters/CaseBrain";
@@ -91,7 +91,7 @@ export default function MatterWorkspace({
         .then((response) => (response.ok ? response.json() : { documents: [] }))
         .then((data: { documents?: MatterDocument[] }) => setDocuments(data.documents ?? []))
         .catch(() => setDocuments([]));
-      Promise.all([listMatters(), listMatterConversations(id), getMatterFile(id).catch(() => null)])
+      Promise.all([getClientMatters(), listMatterConversations(id), getMatterFile(id).catch(() => null)])
         .then(([matters, chats, file]) => {
           setAllMatters(matters);
           setMatter(file?.matter ?? matters.find((item) => item.id === id) ?? null);
@@ -115,7 +115,7 @@ export default function MatterWorkspace({
         setEvents(file.events);
       }).catch(() => undefined);
     };
-    const timer = window.setInterval(refresh, 8000);
+    const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
@@ -150,7 +150,9 @@ export default function MatterWorkspace({
     setBusy(true);
     setActionError(null);
     try {
-      setMatter(await setMatterArchived(matterId, matter.status !== "Archived"));
+      const updated = await setMatterArchived(matterId, matter.status !== "Archived");
+      invalidateClientMatters();
+      setMatter(updated);
     } catch {
       setActionError("We could not update the matter. Please try again.");
     } finally {
@@ -164,6 +166,7 @@ export default function MatterWorkspace({
     setActionError(null);
     try {
       await deleteMatterForever(matterId);
+      invalidateClientMatters();
       for (const chat of conversations) deleteConversationLocally(chat.id);
       router.push("/matters");
     } catch {

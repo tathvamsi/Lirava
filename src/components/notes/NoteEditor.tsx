@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
-import { listMatters } from "@/app/actions";
+import { getClientMatters } from "@/lib/client-cache";
 import { kbRequest } from "@/lib/knowledge-api";
 import type { Matter } from "@/lib/types";
 
@@ -36,7 +36,7 @@ export default function NoteEditor({ id, onBack }: { id: string; /** When given 
         setLoaded(true);
       } else setMissing(true);
     });
-    void listMatters().then((list) => active && setMatters(list)).catch(() => undefined);
+    void getClientMatters().then((list) => active && setMatters(list)).catch(() => undefined);
     return () => {
       active = false;
     };

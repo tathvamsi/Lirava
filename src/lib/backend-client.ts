@@ -105,10 +105,11 @@ export async function fetchVakil(id: string): Promise<Vakil | null> {
 }
 
 // ---------------- Conversations ----------------
-export async function fetchConversations(userId: string = "", vakilId?: string): Promise<Conversation[]> {
+export async function fetchConversations(userId: string = "", vakilId?: string, matterId?: string): Promise<Conversation[]> {
   const q = new URLSearchParams();
   if (userId) q.set("userId", userId);
   if (vakilId) q.set("vakilId", vakilId);
+  if (matterId) q.set("matterId", matterId);
   const data = await backendFetch<{ conversations: Conversation[] }>(`/api/conversations?${q.toString()}`);
   return data.conversations || [];
 }

@@ -4,7 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUp, BriefcaseBusiness, CalendarDays, MessageSquare, Plus } from "lucide-react";
-import { listMatters, startConversation } from "@/app/actions";
+import { startConversation } from "@/app/actions";
+import { getClientMatters } from "@/lib/client-cache";
 import { markRead, useStore } from "@/lib/store";
 import type { Matter } from "@/lib/types";
 
@@ -21,38 +22,26 @@ function statusClass(status: Matter["status"]): string {
   return "bg-highlight text-foreground/55";
 }
 
-export default function Home() {
+export default function Home({ initialUser }: { initialUser?: { name: string } }) {
   const router = useRouter();
   const vakils = useStore((s) => s.vakils);
   const conversations = useStore((s) => s.conversations);
   const loaded = useStore((s) => s.loaded);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
-  const [firstName, setFirstName] = useState("");
+  const firstName = initialUser?.name?.trim().split(/\s+/)[0] ?? "";
   const [matters, setMatters] = useState<Matter[]>([]);
   const [mattersLoading, setMattersLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    void listMatters()
+    void getClientMatters()
       .then((items) => active && setMatters(items.filter((matter) => matter.status !== "Archived")))
       .catch(() => undefined)
       .finally(() => active && setMattersLoading(false));
     return () => {
       active = false;
     };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { user?: { name?: string } } | null) => {
-        const name = d?.user?.name?.trim().split(/\s+/)[0];
-        if (active && name) setFirstName(name);
-      })
-      .catch(() => undefined);
-    return () => { active = false; };
   }, []);
 
   if (loaded && !vakils.length) {

@@ -12,9 +12,11 @@ const AUTH_PATHS = new Set(["/login", "/signup", "/landing", "/security", "/surv
 export default function AppFrame({
   children,
   hasUser,
+  initialUser,
 }: {
   children: ReactNode;
   hasUser?: boolean;
+  initialUser?: { name: string; email: string; role: string };
 }) {
   const pathname = usePathname();
   const isLanding = (pathname === "/" && !hasUser) || pathname === "/landing";
@@ -35,7 +37,7 @@ export default function AppFrame({
   return (
     <>
       <Suspense>
-        <Sidebar />
+        <Sidebar initialUser={initialUser} />
       </Suspense>
       <main className="app-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background text-foreground">
         <Suspense>

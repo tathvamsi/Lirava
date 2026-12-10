@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, NotebookPen, ChevronRight, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Globe, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
-import { backfillConversationTitles, setConversationFlags, deleteConversation, deleteMatterForever, setMatterArchived, listMatters, moveConversationToMatter, renameConversation } from "@/app/actions";
+import { backfillConversationTitles, setConversationFlags, deleteConversation, deleteMatterForever, setMatterArchived, moveConversationToMatter, renameConversation } from "@/app/actions";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
 import { openSettings } from "@/lib/settings-modal";
@@ -16,6 +16,7 @@ import { stripThinkingBlocks } from "@/lib/strip-thinking";
 import { parseClarify } from "@/lib/clarify";
 import type { Conversation, Matter, Message } from "@/lib/types";
 import { LiravaLogo } from "@/components/brand/LiravaLogo";
+import { getClientMatters, invalidateClientMatters } from "@/lib/client-cache";
 
 /** One compact row of the account menu, sized like Open WebUI's user menu. */
 const USER_MENU_ROW = "flex h-[27px] w-full items-center gap-2 rounded-xl px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-40";
@@ -44,7 +45,7 @@ function preview(messages: Message[], convId: string): string {
   return "";
 }
 
-export default function Sidebar() {
+export default function Sidebar({ initialUser }: { initialUser?: { name: string; email: string; role: string } }) {
   const pathname = usePathname();
   const router = useRouter();
   const activeConv = useSearchParams().get("c");
@@ -69,7 +70,7 @@ export default function Sidebar() {
   const [showArchived, setShowArchived] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [user, setUser] = useState<{ name: string; email: string; role: string } | null>(null);
+  const [user] = useState<{ name: string; email: string; role: string } | null>(initialUser ?? null);
   const [matters, setMatters] = useState<Matter[]>([]);
   const [expandedMatterIds, setExpandedMatterIds] = useState<string[]>([]);
   const [movingId, setMovingId] = useState<string | null>(null);
@@ -116,18 +117,6 @@ export default function Sidebar() {
   const pinnedIds = useMemo(() => conversations.filter((c) => c.pinned).map((c) => c.id), [conversations]);
   const archivedIds = useMemo(() => conversations.filter((c) => c.archived).map((c) => c.id), [conversations]);
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/me")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { user?: { id?: string; name: string; email: string; role: string } } | null) => {
-        if (!active || !data?.user) return;
-        setUser(data.user);
-      })
-      .catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-
   // Once the workspace has loaded: move pins/archives this browser kept in the past onto the chats themselves
   // (only chats that belong to the signed-in person can match), and give chats that still carry a placeholder
   // title a name taken from their first question.
@@ -167,7 +156,7 @@ export default function Sidebar() {
 
   useEffect(() => {
     let active = true;
-    void listMatters().then((items) => {
+    void getClientMatters().then((items) => {
       if (!active) return;
       setMatters(items);
       setExpandedMatterIds((current) => Array.from(new Set([...current, ...items.map((item) => item.id)])));
@@ -320,6 +309,7 @@ export default function Sidebar() {
   const archiveMatter = async (matter: Matter) => {
     try {
       await setMatterArchived(matter.id, true);
+      invalidateClientMatters();
       setMatters((cur) => cur.map((m) => (m.id === matter.id ? { ...m, status: "Archived" } : m)));
       leaveIfOnMatter(matter.id);
     } catch {
@@ -329,6 +319,7 @@ export default function Sidebar() {
   const removeMatter = async (matter: Matter) => {
     try {
       await deleteMatterForever(matter.id);
+      invalidateClientMatters();
       // The server deleted its chats too: drop them from the list here.
       for (const chat of getState().conversations.filter((item) => item.matterId === matter.id)) deleteConversationLocally(chat.id);
       setMatters((cur) => cur.filter((m) => m.id !== matter.id));

@@ -146,7 +146,7 @@ export async function answerCheckpoint(matterId: string, eventId: string, resolu
 
 export async function listMatterConversations(matterId: string) {
   const user = await caller();
-  return (await fetchConversations(user.id)).filter((conversation) => conversation.matterId === matterId);
+  return fetchConversations(user.id, undefined, matterId);
 }
 
 export async function createMatterChat(matterId: string, vakilId: string) {

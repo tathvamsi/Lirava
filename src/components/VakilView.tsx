@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { listMatters } from "@/app/actions";
+import { getClientMatters } from "@/lib/client-cache";
 import { useStore } from "@/lib/store";
 import type { Matter } from "@/lib/types";
 import Chat from "./Chat";
@@ -16,7 +16,7 @@ export default function VakilView({ vakilId, conversation, matterId }: { vakilId
 
   useEffect(() => {
     let active = true;
-    void listMatters()
+    void getClientMatters()
       .then((items) => active && setMatters(items))
       .catch(() => undefined);
     return () => {

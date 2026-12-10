@@ -54,9 +54,10 @@ export function ArtifactBoard({
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // Fetch active artifact if activeId is set but not yet loaded into client store
+  // Fetch active artifact if the snapshot only supplied its lightweight summary.
   useEffect(() => {
-    if (activeId && !artifacts.some((a) => a.id === activeId)) {
+    const active = activeId ? artifacts.find((a) => a.id === activeId) : null;
+    if (activeId && (!active || !active.content)) {
       // The loading flag has to be on before the request starts, so it is set here deliberately.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoadingActive(true);

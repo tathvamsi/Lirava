@@ -10,7 +10,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { listMatters } from "@/app/actions";
+import { getClientMatters } from "@/lib/client-cache";
 import type { Matter } from "@/lib/types";
 import { useStore } from "@/lib/store";
 
@@ -33,7 +33,7 @@ export default function MattersPage() {
 
   useEffect(() => {
     let active = true;
-    listMatters()
+    getClientMatters()
       .then((list) => {
         if (active) setMatters(list);
       })

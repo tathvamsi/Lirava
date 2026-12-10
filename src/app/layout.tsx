@@ -34,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable} h-full`}>
       <body className="flex h-full overflow-hidden">
         <MotionScope>
-          <AppFrame hasUser={Boolean(user)}>{children}</AppFrame>
+          <AppFrame hasUser={Boolean(user)} initialUser={user ?? undefined}>{children}</AppFrame>
         </MotionScope>
       </body>
     </html>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, FileText, Loader2, Upload, X } from "lucide-react";
 import { addPapersToMatter, createMatter } from "@/app/actions";
+import { invalidateClientMatters } from "@/lib/client-cache";
 import { useStore } from "@/lib/store";
 import { uploadFilesInBatches } from "@/lib/uploadFiles";
 import type { Attachment } from "@/lib/types";
@@ -50,6 +51,7 @@ export default function HandoverWizard() {
     try {
       // No name yet: the matter is named after what the papers show.
       const matter = await createMatter({ title: "" });
+      invalidateClientMatters();
       // The papers go into the matter and are read in the background on the matter page: no chat is started.
       await addPapersToMatter(matter.id, ready.map((u) => u.file!.id));
       router.push(`/matters/${encodeURIComponent(matter.id)}?created=1`);

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function Page() {
   const user = await getSessionUser();
   if (user) {
-    return <Home />;
+    return <Home initialUser={user} />;
   }
   return <LandingPage hasUser={false} />;
 }

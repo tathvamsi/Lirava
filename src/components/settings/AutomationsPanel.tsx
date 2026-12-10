@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { History, Pencil, Play, Plus, Trash2, X } from "lucide-react";
-import { listMatters } from "@/app/actions";
+import { getClientMatters } from "@/lib/client-cache";
 import { Section } from "@/components/SettingsKit";
 import { kbRequest } from "@/lib/knowledge-api";
 import { closeSettings } from "@/lib/settings-modal";
@@ -60,7 +60,7 @@ export default function AutomationsPanel() {
         setError(res.error);
       }
     });
-    void listMatters().then((list) => mounted.current && setMatters(list)).catch(() => undefined);
+    void getClientMatters().then((list) => mounted.current && setMatters(list)).catch(() => undefined);
     return () => {
       mounted.current = false;
     };
