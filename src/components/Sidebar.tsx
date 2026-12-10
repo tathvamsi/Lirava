@@ -495,7 +495,7 @@ export default function Sidebar() {
             }
           }
         }}
-        className={`relative fixed inset-y-0 left-0 z-50 flex h-full flex-col bg-card text-foreground shadow-2xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] md:static md:z-auto md:bg-card md:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-full flex-col bg-card text-foreground shadow-2xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] md:static md:z-auto md:bg-card md:shadow-none ${
           drawerOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         } ${
           collapsed
