@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, memo, use, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Suspense, memo, use, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -39,6 +39,8 @@ import type { ViewedDocument } from "./chat/DocumentViewer";
 const DocumentViewer = dynamic(() => import("./chat/DocumentViewer").then((m) => m.DocumentViewer), { ssr: false });
 const CasePanel = dynamic(() => import("./chat/CasePanel").then((m) => m.CasePanel), { ssr: false });
 import { PlanActions } from "./chat/PlanActions";
+import { SlashMenu, slashOptionId } from "./chat/SlashMenu";
+import { expandSlashCommand, filterSlashCommands, slashCommandFor, slashQuery, type SlashCommand } from "@/lib/slashCommands";
 import { WorkTrace, type TraceRow } from "./chat/WorkTrace";
 import { ClarifyCard } from "./chat/ClarifyCard";
 import KnowledgePicker from "./knowledge/KnowledgePicker";
@@ -720,6 +722,21 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
   const [dragging, setDragging] = useState(false);
   const [pending] = useTransition();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const slashId = useId();
+  const hasMatterForMenu = Boolean(context);
+  const [slashIndex, setSlashIndex] = useState(0);
+  // Escape closes the list until the text changes again.
+  const [slashDismissed, setSlashDismissed] = useState(false);
+  const slashMatches = useMemo(() => {
+    const q = slashQuery(text);
+    if (q === null) return [];
+    // Outside a matter the ones that need one go last, so the first row is always something Enter can choose.
+    const found = filterSlashCommands(q);
+    return hasMatterForMenu ? found : [...found.filter((c) => !c.needsMatter), ...found.filter((c) => c.needsMatter)];
+  }, [text, hasMatterForMenu]);
+  const slashOpen = slashMatches.length > 0 && !slashDismissed;
+  const slashActive = Math.min(slashIndex, Math.max(0, slashMatches.length - 1));
+  const hasMatter = Boolean(context);
   const ready = uploads.filter((u) => u.state === "done" && u.file).map((u) => u.file!);
   const busy = uploads.some((u) => u.state === "uploading");
 
@@ -752,20 +769,60 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
     );
   };
 
+  const pickSlash = (command: SlashCommand) => {
+    if (command.needsMatter && !hasMatter) return;
+    setText(command.prompt);
+    setSlashIndex(0);
+    setSlashDismissed(false);
+    // The prompt is in the box for the lawyer to read and change; the cursor goes to the end so a trailing "Witness: " can be filled in.
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(command.prompt.length, command.prompt.length);
+      }
+    });
+  };
+
   const submit = () => {
     const value = text.trim();
     if ((!value && !ready.length) || busy || submitting || pending) return;
+    // "/cross-exam Mr. Rao" typed in full and sent means the same as picking it from the list.
+    // (A command that needs a matter is sent as typed when there is none.)
+    const command = slashCommandFor(value);
+    const expanded = command && !(command.needsMatter && !hasMatter) ? expandSlashCommand(value) : null;
     setText("");
     setUploads([]);
-    onSend(value, ready);
+    onSend(expanded ?? value, ready);
+  };
+
+  const onComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (slashOpen) {
+      const last = slashMatches.length - 1;
+      if (e.key === "ArrowDown") { e.preventDefault(); setSlashIndex(slashActive >= last ? 0 : slashActive + 1); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); setSlashIndex(slashActive <= 0 ? last : slashActive - 1); return; }
+      if (e.key === "Escape") { e.preventDefault(); setSlashDismissed(true); return; }
+      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+        e.preventDefault();
+        pickSlash(slashMatches[slashActive]);
+        return;
+      }
+    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
   };
 
   return (
     <div
+      className="relative"
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles([...e.dataTransfer.files]); }}
     >
+      {/* Outside the card: it clips what overflows, and the list has to float above it. */}
+      {slashOpen && (
+        <SlashMenu id={slashId} commands={slashMatches} active={slashActive} hasMatter={hasMatter} onHover={setSlashIndex} onPick={pickSlash} />
+      )}
       <div
         className={`composer-shell rounded-2xl bg-card px-4 pt-3 pb-2 transition-colors ${dragging ? "border-brand border-dashed" : "border-transparent"}`}
       >
@@ -796,10 +853,13 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
           rows={1}
           autoFocus
           aria-label="Message Lirava"
+          aria-controls={slashOpen ? slashId : undefined}
+          aria-activedescendant={slashOpen ? slashOptionId(slashId, slashActive) : undefined}
+          aria-autocomplete="list"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => { setText(e.target.value); setSlashIndex(0); setSlashDismissed(false); }}
           onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); addFiles(pasted); } }}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
+          onKeyDown={onComposerKeyDown}
           placeholder={dragging ? "Drop files to attach" : context ? "Ask about this matter…" : "Message Lirava…"}
           className="max-h-52 min-h-[44px] w-full resize-none border-0 bg-transparent px-1 py-2 text-[16px] leading-[1.5] tracking-default outline-none [field-sizing:content] placeholder:text-muted"
         />
@@ -843,7 +903,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
         </div>
       </div>
       <p className="mt-2 text-center text-[12px] text-foreground/55">
-        Enter to send · Shift+Enter for a new line · Lirava can make mistakes. Check important info.
+        Enter to send · Shift+Enter for a new line · / for commands · Lirava can make mistakes. Check important info.
       </p>
     </div>
   );
