@@ -16,7 +16,7 @@ import { stripThinkingBlocks } from "@/lib/strip-thinking";
 import { parseClarify } from "@/lib/clarify";
 import type { Conversation, Matter, Message } from "@/lib/types";
 import { LiravaLogo } from "@/components/brand/LiravaLogo";
-import { getClientMatters, invalidateClientMatters } from "@/lib/client-cache";
+import { getClientMatters, invalidateClientMatters, subscribeClientMatters } from "@/lib/client-cache";
 
 /** One compact row of the account menu, sized like Open WebUI's user menu. */
 const USER_MENU_ROW = "tap-target flex w-full items-center gap-2 rounded-xl px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-40";
@@ -187,13 +187,22 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
 
   useEffect(() => {
     let active = true;
-    void getClientMatters().then((items) => {
-      if (!active) return;
-      setMatters(items);
-      setExpandedMatterIds((current) => Array.from(new Set([...current, ...items.map((item) => item.id)])));
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
+    const loadMatters = () => {
+      void getClientMatters()
+        .then((items) => {
+          if (!active) return;
+          setMatters(items);
+          setExpandedMatterIds((current) => Array.from(new Set([...current, ...items.map((item) => item.id)])));
+        })
+        .catch(() => undefined);
+    };
+    loadMatters();
+    const unsubscribe = subscribeClientMatters(loadMatters);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [loaded, pathname]);
 
   const toggleFlag = (id: string, flag: "pinned" | "archived", on: boolean) => {
     updateConversationFlagsLocally(id, { [flag]: on });
@@ -632,8 +641,8 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
               Customization
             </button>          </nav>
 
-          {!q && matters.length > 0 && (
-            <section className="mb-5 px-2">
+          {!q && matters.some((item) => item.status !== "Archived") && (
+            <section className="mb-5 shrink-0 px-2">
               <div className="flex items-center justify-between px-2.5 pb-1.5 text-[12px] font-medium text-foreground/60">
                 <span>Matters</span>
                 <Link href="/matters" className="text-[12px] text-foreground/55 transition-colors hover:text-foreground" aria-label="View all matters">View all</Link>
