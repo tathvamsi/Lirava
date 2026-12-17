@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/token";
 
 /** Pages that need a signed-in user. */
-const PROTECTED_PAGES = ["/vakil", "/new", "/matters", "/artifacts", "/knowledge", "/notes", "/settings", "/connections"];
+const PROTECTED_PAGES = ["/vakil", "/new", "/matters", "/calendar", "/artifacts", "/knowledge", "/notes", "/settings", "/connections"];
 /** API routes that need a signed-in user (each also checks the session itself, with the database). */
 const PROTECTED_API = ["/api/conversations", "/api/vakils", "/api/events", "/api/files", "/api/documents", "/api/preferences", "/api/memories", "/api/knowledge-bases", "/api/notes", "/api/automations", "/api/integrations", "/api/auth/profile", "/api/auth/password", "/api/legal", "/api/artifacts", "/api/agent", "/api/backend"];
 const AUTH_PAGES = ["/login", "/signup"];
@@ -56,6 +56,7 @@ export const config = {
     "/vakil/:path*",
     "/new/:path*",
     "/matters/:path*",
+    "/calendar/:path*",
     "/artifacts/:path*",
     "/knowledge/:path*",
     "/notes/:path*",

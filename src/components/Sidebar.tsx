@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, NotebookPen, ChevronRight, Download, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, CalendarDays, NotebookPen, ChevronRight, Download, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
 import { backfillConversationTitles, setConversationFlags, deleteConversation, deleteMatterForever, setMatterArchived, moveConversationToMatter, renameConversation } from "@/app/actions";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { appendConversationPage, deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
@@ -619,6 +619,14 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             >
               <FolderKanban className="size-4" strokeWidth={1.75} />
               Matters
+            </Link>
+            <Link
+              href="/calendar"
+              aria-current={pathname === "/calendar" || pathname.startsWith("/calendar/") ? "page" : undefined}
+              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname === "/calendar" || pathname.startsWith("/calendar/") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
+            >
+              <CalendarDays className="size-4" strokeWidth={1.75} />
+              Calendar
             </Link>
             <Link
               href="/artifacts"

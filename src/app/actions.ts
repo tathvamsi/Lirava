@@ -20,6 +20,7 @@ import {
   sendVakilMessage,
   createBackendMatter,
   deleteBackendMatter,
+  setBackendMatterNextDate,
   setBackendMatterStatus,
   fetchMatters,
   fetchMatterFile,
@@ -131,6 +132,12 @@ export async function setOurSide(matterId: string, side: OurSide | null, party =
 export async function setMatterArchived(matterId: string, archived: boolean) {
   await caller();
   return setBackendMatterStatus(matterId, archived ? "archived" : "active");
+}
+
+/** Sets or clears a matter's next hearing / due date. */
+export async function updateMatterNextDate(matterId: string, nextDate: string | null) {
+  await caller();
+  return setBackendMatterNextDate(matterId, nextDate);
 }
 
 /** Deletes a matter for good, with its timeline, case file and papers. Every chat under it is deleted too. */

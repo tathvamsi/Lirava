@@ -9,7 +9,6 @@ import {
   CalendarDays,
   Clock3,
   FolderKanban,
-  MessageSquare,
   Plus,
 } from "lucide-react";
 import { startConversation } from "@/app/actions";
@@ -41,7 +40,6 @@ const STARTERS = [
 export default function Home({ initialUser }: { initialUser?: { name: string } }) {
   const router = useRouter();
   const vakils = useStore((s) => s.vakils);
-  const conversations = useStore((s) => s.conversations);
   const loaded = useStore((s) => s.loaded);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
@@ -49,7 +47,6 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
   const firstName = initialUser?.name?.trim().split(/\s+/)[0] ?? "";
   const [matters, setMatters] = useState<Matter[]>([]);
   const [mattersLoaded, setMattersLoaded] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"matters" | "chats">("matters");
 
   useEffect(() => {
     let active = true;
@@ -94,20 +91,6 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
     };
   }, [matters, today]);
 
-  const matterTitles = useMemo(
-    () => new Map(matters.map((m) => [m.id, m.title])),
-    [matters],
-  );
-
-  const recentChats = useMemo(
-    () =>
-      [...conversations]
-        .filter((c) => !c.archived)
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, 4),
-    [conversations],
-  );
-
   const target = vakils[0];
 
   const submit = () => {
@@ -122,128 +105,6 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
       router.push(convId ? `/vakil/${canonicalId}?c=${convId}` : `/vakil/${canonicalId}`);
     });
   };
-
-  const renderMatters = () => (
-    <section aria-label="Active matters" className="rounded-2xl border border-border/70 bg-card/40 p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <FolderKanban className="size-4 text-brand-readable" strokeWidth={1.75} />
-          <h2 className="text-[14px] font-semibold text-foreground">Active matters</h2>
-        </div>
-        <div className="flex items-center gap-3 text-[12.5px]">
-          <Link href="/matters/new" className="py-1 font-medium text-brand-readable hover:underline">
-            + New
-          </Link>
-          <Link href="/matters" className="py-1 text-foreground/55 hover:text-foreground">
-            View all
-          </Link>
-        </div>
-      </div>
-
-      {!mattersLoaded ? (
-        <p className="py-6 text-center text-[13px] text-foreground/45">Loading matters…</p>
-      ) : activeMatters.length === 0 ? (
-        <div className="py-5 text-center">
-          <p className="text-[13px] text-foreground/60">No active matters yet.</p>
-          <Link
-            href="/matters/new"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-[13px] font-medium text-white hover:opacity-90"
-          >
-            <Plus className="size-3.5" /> Create matter
-          </Link>
-        </div>
-      ) : (
-        <ul className="divide-y divide-border/50">
-          {activeMatters.map((matter) => {
-            const overdue = Boolean(matter.nextDate && matter.nextDate < today);
-            return (
-              <li key={matter.id}>
-                <Link
-                  href={`/matters/${encodeURIComponent(matter.id)}`}
-                  className="flex min-h-12 items-center justify-between gap-3 py-2.5 transition-colors hover:text-brand-readable"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-[14px] font-medium text-foreground">
-                      {matter.title}
-                    </div>
-                    <div className="mt-0.5 truncate text-[12px] text-foreground/55">
-                      {[matter.client, matter.court].filter(Boolean).join(" · ") || matter.status}
-                    </div>
-                  </div>
-                  {matter.nextDate ? (
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                        overdue
-                          ? "bg-destructive/15 text-destructive"
-                          : "bg-highlight text-foreground/70"
-                      }`}
-                    >
-                      <CalendarDays className="size-3" />
-                      {formatDate(matter.nextDate)}
-                    </span>
-                  ) : (
-                    <ArrowRight className="size-4 shrink-0 text-foreground/35" />
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-
-  const renderChats = () => (
-    <section aria-label="Recent chats" className="rounded-2xl border border-border/70 bg-card/40 p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="size-4 text-brand-readable" strokeWidth={1.75} />
-          <h2 className="text-[14px] font-semibold text-foreground">Recent chats</h2>
-        </div>
-        {target && (
-          <Link href={`/vakil/${encodeURIComponent(target.id)}`} className="py-1 text-[12.5px] text-foreground/55 hover:text-foreground">
-            New chat
-          </Link>
-        )}
-      </div>
-
-      {!loaded ? (
-        <p className="py-6 text-center text-[13px] text-foreground/45">Loading chats…</p>
-      ) : recentChats.length === 0 ? (
-        <div className="py-5 text-center">
-          <p className="text-[13px] text-foreground/60">
-            No recent chats yet. Ask a question above to begin.
-          </p>
-        </div>
-      ) : (
-        <ul className="divide-y divide-border/50">
-          {recentChats.map((chat) => {
-            const matterTitle = chat.matterId ? matterTitles.get(chat.matterId) : null;
-            return (
-              <li key={chat.id}>
-                <Link
-                  href={`/vakil/${encodeURIComponent(chat.vakilId)}?c=${encodeURIComponent(chat.id)}`}
-                  className="flex min-h-12 items-center justify-between gap-3 py-2.5 transition-colors hover:text-brand-readable"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-[14px] font-medium text-foreground">
-                      {chat.title || "Untitled conversation"}
-                    </div>
-                    {matterTitle && (
-                      <div className="mt-0.5 truncate text-[12px] text-foreground/55">
-                        {matterTitle}
-                      </div>
-                    )}
-                  </div>
-                  <ArrowRight className="size-4 shrink-0 text-foreground/35" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -311,40 +172,73 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
           )}
         </section>
 
-        {/* Mobile: single segmented switcher to keep the screen airy */}
-        <div className="mt-7 lg:hidden">
-          <div className="mb-3 grid grid-cols-2 rounded-xl border border-border/70 bg-card/40 p-1 text-[13px]" role="tablist" aria-label="Workspace sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === "matters"}
-              onClick={() => setMobileTab("matters")}
-              className={`min-h-9 rounded-lg font-medium transition-colors ${
-                mobileTab === "matters" ? "bg-highlight text-foreground" : "text-foreground/60 hover:text-foreground"
-              }`}
-            >
-              Matters{activeMatters.length ? ` (${activeMatters.length})` : ""}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === "chats"}
-              onClick={() => setMobileTab("chats")}
-              className={`min-h-9 rounded-lg font-medium transition-colors ${
-                mobileTab === "chats" ? "bg-highlight text-foreground" : "text-foreground/60 hover:text-foreground"
-              }`}
-            >
-              Recent chats{recentChats.length ? ` (${recentChats.length})` : ""}
-            </button>
+        <section aria-label="Active matters" className="mx-auto mt-7 w-full max-w-[720px] rounded-2xl border border-border/70 bg-card/40 p-4 sm:mt-8 sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FolderKanban className="size-4 text-brand-readable" strokeWidth={1.75} />
+              <h2 className="text-[14px] font-semibold text-foreground">Active matters</h2>
+            </div>
+            <div className="flex items-center gap-3 text-[12.5px]">
+              <Link href="/matters/new" className="py-1 font-medium text-brand-readable hover:underline">
+                + New
+              </Link>
+              <Link href="/matters" className="py-1 text-foreground/55 hover:text-foreground">
+                View all
+              </Link>
+            </div>
           </div>
-          {mobileTab === "matters" ? renderMatters() : renderChats()}
-        </div>
 
-        {/* Desktop: side-by-side matters and recent chats */}
-        <div className="mt-9 hidden gap-6 lg:grid lg:grid-cols-2">
-          {renderMatters()}
-          {renderChats()}
-        </div>
+          {!mattersLoaded ? (
+            <p className="py-6 text-center text-[13px] text-foreground/45">Loading matters…</p>
+          ) : activeMatters.length === 0 ? (
+            <div className="py-5 text-center">
+              <p className="text-[13px] text-foreground/60">No active matters yet.</p>
+              <Link
+                href="/matters/new"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-[13px] font-medium text-white hover:opacity-90"
+              >
+                <Plus className="size-3.5" /> Create matter
+              </Link>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border/50">
+              {activeMatters.map((matter) => {
+                const overdue = Boolean(matter.nextDate && matter.nextDate < today);
+                return (
+                  <li key={matter.id}>
+                    <Link
+                      href={`/matters/${encodeURIComponent(matter.id)}`}
+                      className="flex min-h-12 items-center justify-between gap-3 py-2.5 transition-colors hover:text-brand-readable"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-[14px] font-medium text-foreground">
+                          {matter.title}
+                        </div>
+                        <div className="mt-0.5 truncate text-[12px] text-foreground/55">
+                          {[matter.client, matter.court].filter(Boolean).join(" · ") || matter.status}
+                        </div>
+                      </div>
+                      {matter.nextDate ? (
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            overdue
+                              ? "bg-destructive/15 text-destructive"
+                              : "bg-highlight text-foreground/70"
+                          }`}
+                        >
+                          <CalendarDays className="size-3" />
+                          {formatDate(matter.nextDate)}
+                        </span>
+                      ) : (
+                        <ArrowRight className="size-4 shrink-0 text-foreground/35" />
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

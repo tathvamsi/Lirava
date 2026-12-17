@@ -146,6 +146,11 @@ export async function setBackendMatterStatus(id: string, status: "active" | "on_
   return normalizeMatter(data.matter);
 }
 
+export async function setBackendMatterNextDate(id: string, nextDate: string | null): Promise<Matter> {
+  const data = await backendFetch<{ matter: Matter }>(`/api/matters/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ nextDate }) });
+  return normalizeMatter(data.matter);
+}
+
 export async function fetchCaseNodes(matterId: string): Promise<CaseNode[]> {
   const data = await backendFetch<{ nodes: CaseNode[] }>(`/api/matters/${encodeURIComponent(matterId)}/nodes`);
   return data.nodes || [];
