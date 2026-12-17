@@ -6,7 +6,7 @@ import { DOCUMENT_LANGUAGES } from "@/lib/citationCheck";
 import { openSettings } from "@/lib/settings-modal";
 import { setDocumentLanguage, useStore } from "@/lib/store";
 import type { DocumentLanguage } from "@/lib/types";
-import { PrivacyContent } from "@/components/marketing/PrivacyContent";
+import { PrivacyContent } from "@/components/legal/PrivacyContent";
 import KnowledgeDetail from "@/components/knowledge/KnowledgeDetail";
 import KnowledgeLibrary from "@/components/knowledge/KnowledgeLibrary";
 import MemorySettings from "@/components/MemorySettings";

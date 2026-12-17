@@ -36,7 +36,7 @@ export function InformationPage({
           {title}
         </h1>
         <p className="mt-4 text-[14px] text-muted">{eyebrow}</p>
-        <div className="prose prose-slate mt-10 max-w-none prose-headings:font-serif prose-headings:tracking-tight prose-p:text-muted">
+        <div className="prose prose-invert mt-10 max-w-none text-base leading-[1.75] prose-headings:font-serif prose-headings:tracking-tight prose-p:text-foreground/75 prose-a:text-brand-readable">
           {children}
         </div>
       </main>

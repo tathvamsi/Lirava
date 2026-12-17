@@ -7,7 +7,7 @@ import Toasts from "@/components/Toasts";
 import SettingsModal from "@/components/settings/SettingsModal";
 import MobileBar, { FloatingSidebarTrigger } from "@/components/MobileBar";
 
-const AUTH_PATHS = new Set(["/login", "/signup", "/landing", "/security", "/survey", "/privacy", "/terms"]);
+const AUTH_PATHS = new Set(["/login", "/signup", "/security", "/privacy", "/terms"]);
 
 export default function AppFrame({
   children,
@@ -19,16 +19,11 @@ export default function AppFrame({
   initialUser?: { name: string; email: string; role: string };
 }) {
   const pathname = usePathname();
-  const isLanding = (pathname === "/" && !hasUser) || pathname === "/landing";
-  const authPage = AUTH_PATHS.has(pathname) || isLanding;
+  const authPage = AUTH_PATHS.has(pathname) || (pathname === "/" && !hasUser);
 
   if (authPage) {
     return (
-      <main
-        className={`min-h-screen w-full flex-1 overflow-y-auto ${
-          isLanding ? "landing-scrollbar bg-background" : "bg-background"
-        }`}
-      >
+      <main className="min-h-screen w-full flex-1 overflow-y-auto bg-background">
         {children}
       </main>
     );

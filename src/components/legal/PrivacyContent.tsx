@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { marketing } from "@/config/marketing";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+
+const CONTACT_EMAIL = "hello@lirava.legal";
 
 /** The privacy notice text. One copy, shown on the /privacy page and in the settings dialog. */
 export function PrivacyContent() {
@@ -21,7 +22,7 @@ export function PrivacyContent() {
       <p>We use this data to create and secure accounts, provide the legal AI workspace and matter features you request, answer questions using the selected workspace context, prevent abuse, troubleshoot the service, communicate about support, and comply with applicable law. We do not sell personal data. Any processors, model providers, hosting regions, or connected services used by a particular deployment must be listed in that deployment&apos;s vendor and transfer disclosures.</p>
 
       <h2>Your choices and rights</h2>
-      <p>You can update your profile, export available chats from <Link href="/settings" className="underline underline-offset-2">Settings → Data controls</Link>, and delete general chats there. You may ask for access, correction, erasure, withdrawal of consent where consent is the basis, or information about a grievance by emailing <a href={`mailto:${marketing.contactEmail}`} className="underline underline-offset-2">{marketing.contactEmail}</a>. We will verify the requester and respond within the period required by applicable law.</p>
+      <p>You can update your profile, export available chats from <Link href="/settings" className="underline underline-offset-2">Settings → Data controls</Link>, and delete general chats there. You may ask for access, correction, erasure, withdrawal of consent where consent is the basis, or information about a grievance by emailing <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a>. We will verify the requester and respond within the period required by applicable law.</p>
 
       <h2>Retention and deletion</h2>
       <p>We retain account and workspace data for as long as the account and firm workspace are active, then delete or de-identify it according to the deployment&apos;s documented retention schedule. We may retain limited records where necessary for security, dispute resolution, accounting, or a legal obligation. Your firm administrator may control matter retention and may be the appropriate contact for workspace material.</p>
@@ -33,10 +34,10 @@ export function PrivacyContent() {
       <p>Lirava is a professional service and is not directed to children. Do not create an account or upload children&apos;s data unless your organisation has a lawful, documented basis and the required safeguards.</p>
 
       <h2>Security and changes</h2>
-      <p>Lirava uses access controls, authenticated sessions, rate limits, and audit-oriented service logging. No internet service is risk-free, so keep credentials private and report suspected incidents promptly to your administrator and <a href={`mailto:${marketing.contactEmail}`} className="underline underline-offset-2">{marketing.contactEmail}</a>. We will publish a new notice version when the purposes or data categories materially change.</p>
+      <p>Lirava uses access controls, authenticated sessions, rate limits, and audit-oriented service logging. No internet service is risk-free, so keep credentials private and report suspected incidents promptly to your administrator and <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a>. We will publish a new notice version when the purposes or data categories materially change.</p>
 
       <h2>Contact and grievance</h2>
-      <p>For privacy questions or a grievance, contact <a href={`mailto:${marketing.contactEmail}`} className="underline underline-offset-2">{marketing.contactEmail}</a>. For firm-managed workspaces, you may also contact your organisation&apos;s privacy or grievance officer.</p>
+      <p>For privacy questions or a grievance, contact <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a>. For firm-managed workspaces, you may also contact your organisation&apos;s privacy or grievance officer.</p>
     </>
   );
 }

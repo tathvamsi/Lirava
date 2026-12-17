@@ -13,5 +13,5 @@ export default async function Page() {
   if (user) {
     return <Home initialUser={user} />;
   }
-  redirect("https://lirava.in");
+  redirect("/login");
 }

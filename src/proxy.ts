@@ -25,6 +25,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
+  if (!session && pathname === "/") {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   if (!session && under(pathname, PROTECTED_PAGES)) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname);
@@ -40,6 +44,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/login",
     "/signup",
     "/vakil/:path*",

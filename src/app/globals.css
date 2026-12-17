@@ -135,9 +135,9 @@ html {
   .text-h2 { @apply font-serif text-xl leading-snug font-semibold tracking-tight; }
   .text-h3 { @apply font-serif text-lg leading-snug font-semibold; }
   .text-body-lg { @apply font-sans text-lg leading-[1.7] tracking-default; }
-  .text-body { @apply font-sans text-[15.5px] leading-[1.68] tracking-default; }
+  .text-body { @apply font-sans text-base leading-[1.68] tracking-default; }
   .text-body-sm { @apply font-sans text-sm leading-[1.6] tracking-default; }
-  .text-caption { @apply font-sans text-xs leading-normal tracking-default; }
+  .text-caption { @apply font-sans text-xs leading-[1.45] tracking-default; }
   .text-mono-md { @apply font-mono text-[13px] leading-relaxed; }
   .text-mono-sm { @apply font-mono text-[11px] leading-snug; }
   .text-mono-xs { @apply font-mono text-[10px] leading-snug; }
@@ -151,7 +151,7 @@ html {
 }
 
 @utility btn {
-  @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 font-sans text-[14px] font-medium tracking-default whitespace-nowrap transition-transform select-none hover:-translate-y-px active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md px-3.5 font-sans text-[14px] font-medium tracking-default whitespace-nowrap transition-transform select-none hover:-translate-y-px active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0;
 }
 @utility btn-primary {
   @apply btn bg-action text-on-dark;
@@ -168,6 +168,10 @@ html {
 
 @utility field {
   @apply h-9 w-full rounded-md border border-border bg-card px-3 font-sans text-[14px] tracking-default text-foreground outline-none placeholder:text-foreground/40 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility tap-target {
+  @apply min-h-11 min-w-11;
 }
 
 @utility surface {
@@ -205,75 +209,6 @@ html {
   100% { background-position: 100% 70%, 0% 45%; opacity: 0.95; }
 }
 
-/* Marketing aliases inherit the shared Lirava foundation. */
-.soli-marketing {
-  --soli-navy: var(--lirava-navy);
-  --soli-ink: var(--lirava-navy);
-  --soli-terracotta: var(--lirava-accent);
-  --soli-saffron: var(--lirava-accent);
-  --soli-ivory: var(--lirava-ivory);
-  --soli-body: var(--lirava-text);
-  --soli-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --soli-ui: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --soli-legal: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --soli-mono: var(--font-jetbrains-mono), ui-monospace, "Noto Sans Devanagari", monospace;
-  --soli-h1: clamp(2.6rem, 5.4vw, 5rem);
-  --soli-h2: clamp(2rem, 3.3vw, 2.9rem);
-  --soli-body-size: 1.0625rem;
-  background: var(--soli-ivory);
-}
-
-/* Editorial headings use the same display face as authentication and workspace. */
-.soli-marketing {
-  font-family: var(--soli-ui);
-  font-optical-sizing: auto;
-  font-feature-settings: "cv11", "ss01", "tnum";
-}
-.soli-marketing h1,
-.soli-marketing h2,
-.soli-marketing .font-serif {
-  font-family: var(--soli-display);
-  font-weight: 700;
-  font-optical-sizing: auto;
-  text-wrap: balance;
-}
-.soli-marketing h1 { font-size: var(--soli-h1) !important; line-height: 1.02 !important; letter-spacing: -.02em !important; }
-.soli-marketing .soli-hero-title { font-size: clamp(2.5rem, 4vw, 4.25rem) !important; line-height: 1.06 !important; }
-.soli-marketing h2 { font-size: var(--soli-h2) !important; line-height: 1.08 !important; letter-spacing: -.015em !important; }
-.soli-marketing h3 { font-family: var(--soli-display); font-size: clamp(1.25rem, 1.8vw, 1.5rem) !important; font-weight: 700; line-height: 1.25; }
-.soli-marketing p { max-width: 70ch; text-wrap: pretty; }
-.soli-marketing .bg-white { background-color: var(--card) !important; }
-.soli-nav { transition: background-color 200ms ease, backdrop-filter 200ms ease, box-shadow 200ms ease; }
-.soli-nav-top { background: var(--card); }
-.soli-nav-scrolled { background: var(--card); backdrop-filter: blur(18px) saturate(150%); box-shadow: var(--lirava-shadow); }
-.soli-demo-caret { display: inline-block; height: 1em; margin-left: 2px; border-left: 1px solid var(--lirava-accent); vertical-align: -0.14em; animation: soli-demo-caret 700ms steps(1, end) infinite; }
-@keyframes soli-demo-caret { 50% { opacity: 0; } }
-.soli-marketing a,
-.soli-marketing button,
-.soli-marketing summary,
-.soli-marketing input,
-.soli-marketing select {
-  transition: transform var(--lirava-duration) var(--lirava-ease);
-}
-.soli-marketing a:active,
-.soli-marketing button:active { transform: scale(.98); }
-.soli-marketing a:focus-visible,
-.soli-marketing button:focus-visible,
-.soli-marketing summary:focus-visible,
-.soli-marketing input:focus-visible,
-.soli-marketing select:focus-visible { outline: 2px solid var(--lirava-accent); outline-offset: 3px; }
-
-@keyframes soli-enter {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .soli-marketing *,
-  .soli-marketing *::before,
-  .soli-marketing *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-  .soli-marketing article { transform: none !important; }
-}
 
 @keyframes pulse-ring {
   0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); }
@@ -428,7 +363,7 @@ html {
 
 /* Markdown replies, tuned to literary brief typography */
 .dot-prose {
-  @apply prose max-w-none font-sans text-[15.5px] leading-[1.72] tracking-default text-foreground/90;
+  @apply prose max-w-none font-sans text-base leading-[1.72] tracking-default text-foreground/90;
   --tw-prose-headings: var(--foreground);
   --tw-prose-bold: var(--foreground);
   --tw-prose-links: var(--brand-readable);
@@ -547,65 +482,17 @@ html {
   overflow-x: auto;
 }
 
-/* ==========================================================================
-   Landing page Newsprint scrollbar
-   ========================================================================== */
-
-.landing-scrollbar,
-.landing-page-root,
-.landing-page-root * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--lirava-muted) transparent;
-}
-
-.landing-scrollbar::-webkit-scrollbar,
-.landing-page-root::-webkit-scrollbar,
-.landing-page-root *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.landing-scrollbar::-webkit-scrollbar-track,
-.landing-page-root::-webkit-scrollbar-track,
-.landing-page-root *::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.landing-scrollbar::-webkit-scrollbar-thumb,
-.landing-page-root::-webkit-scrollbar-thumb,
-.landing-page-root *::-webkit-scrollbar-thumb {
-  background: var(--lirava-border);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.landing-scrollbar::-webkit-scrollbar-thumb:hover,
-.landing-page-root::-webkit-scrollbar-thumb:hover,
-.landing-page-root *::-webkit-scrollbar-thumb:hover {
-  background: var(--lirava-muted);
-  box-shadow: 0 0 10px var(--lirava-muted);
-}
-
-.landing-scrollbar::-webkit-scrollbar-thumb:active,
-.landing-page-root::-webkit-scrollbar-thumb:active,
-.landing-page-root *::-webkit-scrollbar-thumb:active {
-  background: var(--lirava-muted);
-}
-
-.landing-scrollbar::-webkit-scrollbar-corner,
-.landing-page-root::-webkit-scrollbar-corner,
-.landing-page-root *::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-
 
 /* Shared interaction treatment for links, fields, menus and dialogs. */
 :where(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  .tap-target { min-height: 44px; min-width: 44px; }
+  .btn { min-height: 44px; }
+  .field { min-height: 44px; }
 }
 .composer-shell textarea:focus-visible {
   outline: 0;
@@ -627,28 +514,10 @@ html {
   background-image: var(--lirava-texture-desk);
 }
 .btn-primary, .btn-brand,
-.soli-marketing a.bg-action,
-.soli-marketing button.bg-action,
 .btn-secondary { box-shadow: var(--lirava-shadow); }
-.soli-marketing :is(button, a).rounded-full { border-radius: var(--lirava-radius-md); }
-.soli-marketing :is(.rounded-xl, .rounded-2xl) { border-radius: var(--lirava-radius-lg); }
 :where(.rounded-xl, .rounded-2xl) { border-radius: var(--lirava-radius-lg); }
 :where(input, textarea, select).rounded-lg { border-radius: var(--lirava-radius-sm); }
 .soli-chat-scrollbar { scrollbar-gutter: stable; }
-.soli-nav-top, .soli-nav-scrolled {
-  background-color: var(--card);
-  background-image: var(--lirava-texture-cotton);
-  color: var(--foreground);
-}
-.soli-marketing h1, .soli-marketing h2 { font-weight: 700; }
-.soli-marketing :where(.rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-full) { border-radius: var(--lirava-radius-md); }
-.soli-marketing :where(button, a).bg-action {
-  font-family: var(--soli-display);
-  font-weight: 700;
-  border-radius: var(--lirava-radius-md);
-}
-.soli-marketing a:not(.bg-action) { text-decoration-color: var(--lirava-accent); text-underline-offset: .16em; }
-.soli-marketing a:not(.bg-action):hover { text-decoration-thickness: 2px; }
 
 /* Source pop-up: a native modal <dialog> opened from a citation chip. Display is scoped to [open] so the closed state stays hidden. */
 .source-popup {
