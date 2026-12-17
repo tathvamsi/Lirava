@@ -92,15 +92,19 @@
   ::selection { background: color-mix(in oklab, var(--lirava-accent) 30%, transparent); }
 }
 
-/* Quiet graphite scrollbars keep long workspaces readable without adding another frame. */
-html {
-  scrollbar-color: var(--lirava-muted) transparent;
+/* Subtle scrollbars: invisible at rest and on touch devices, softly revealed on desktop hover. */
+html, * {
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: color-mix(in oklab, var(--foreground) 16%, transparent) transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-track {
@@ -108,24 +112,33 @@ html {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--lirava-border);
-  border: 2px solid transparent;
+  background: transparent;
   border-radius: 999px;
-  background-clip: padding-box;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--foreground) 16%, transparent);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--lirava-accent-readable);
-  background-clip: padding-box;
+  background: color-mix(in oklab, var(--foreground) 28%, transparent);
 }
 
 *::-webkit-scrollbar-thumb:active {
   background: var(--lirava-accent);
-  background-clip: padding-box;
 }
 
 *::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+@media (pointer: coarse) {
+  html, * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer components {
