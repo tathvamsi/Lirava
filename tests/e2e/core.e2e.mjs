@@ -2,10 +2,12 @@
  * End-to-end test of the core flows in a real browser: sign up, chat, attach a document and get a cited
  * answer, stop an answer, create a matter, privacy between two people.
  *
- * It starts everything itself: a fake OpenAI-compatible model, the backend (../lirava-api, using its
- * .env for the database) and the web app, on spare ports, and removes them afterwards.
+ * It starts everything itself: a fake OpenAI-compatible model, the backend and the web app on spare
+ * ports, then removes them afterwards. DATABASE_URL and SESSION_SECRET can come from the environment
+ * (for CI) or the backend's local .env file.
  *
- *   node tests/e2e/core.e2e.mjs            (Edge or Chrome must be installed)
+ *   pnpm exec playwright install chromium && pnpm e2e
+ *   Set CHROME_PATH to use a system browser instead of Playwright's Chromium.
  *
  * It creates throwaway `e2e_*@example.com` accounts in the configured database.
  */
@@ -22,7 +24,7 @@ const API_PORT = 4020;
 const WEB = `http://localhost:${WEB_PORT}`;
 const API = `http://127.0.0.1:${API_PORT}`;
 const webDir = process.cwd();
-const apiDir = path.resolve(webDir, "../lirava-api");
+const apiDir = path.resolve(process.env.LIRAVA_API_DIR || path.resolve(webDir, "../lirava-api"));
 const shots = process.env.E2E_SHOTS || path.join(webDir, ".next", "e2e-shots");
 
 let failures = 0;
@@ -108,12 +110,15 @@ let browser;
 const mock = await startMockLlm();
 try {
   assert(existsSync(apiDir), `Backend not found at ${apiDir}`);
-  const apiEnv = await readEnv(path.join(apiDir, ".env"));
-  assert(apiEnv.SESSION_SECRET && apiEnv.DATABASE_URL, "The backend .env needs SESSION_SECRET and DATABASE_URL");
+  const apiEnvFile = path.join(apiDir, ".env");
+  const apiEnv = existsSync(apiEnvFile) ? await readEnv(apiEnvFile) : {};
+  const sessionSecret = process.env.E2E_SESSION_SECRET || process.env.SESSION_SECRET || apiEnv.SESSION_SECRET;
+  const databaseUrl = process.env.E2E_DATABASE_URL || process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || apiEnv.DATABASE_URL;
+  assert(sessionSecret && databaseUrl, "Set E2E_SESSION_SECRET and E2E_DATABASE_URL, or provide them in the backend .env");
 
   const api = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
     cwd: apiDir,
-    env: { ...process.env, NODE_ENV: "development", PORT: String(API_PORT), HOST: "127.0.0.1", TRUST_PROXY: "true", CUSTOM_LLM_BASE_URL: mock.url, UPSTREAM_TIMEOUT_MS: "3000", QDRANT_URL: "" },
+    env: { ...process.env, SESSION_SECRET: sessionSecret, DATABASE_URL: databaseUrl, NODE_ENV: "development", PORT: String(API_PORT), HOST: "127.0.0.1", TRUST_PROXY: "true", CUSTOM_LLM_BASE_URL: mock.url, UPSTREAM_TIMEOUT_MS: "3000", QDRANT_URL: "" },
     stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
   });
   procs.push(api);
@@ -127,19 +132,13 @@ try {
   }
   const web = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", fixture, "--port", String(WEB_PORT)], {
     cwd: webDir,
-    env: { ...process.env, BACKEND_URL: API, SESSION_SECRET: apiEnv.SESSION_SECRET, DATABASE_URL: apiEnv.DATABASE_URL, NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, BACKEND_URL: API, SESSION_SECRET: sessionSecret, DATABASE_URL: databaseUrl, NEXT_TELEMETRY_DISABLED: "1" },
     stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
   });
   procs.push(web);
   await waitForLog(web, /Ready in/, "web app", 120000);
 
-  const exe = process.env.CHROME_PATH || [
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-  ].find(existsSync);
-  assert(exe, "No Chrome or Edge found. Set CHROME_PATH.");
-  browser = await chromium.launch({ headless: true, executablePath: exe });
+  browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
   await mkdir(shots, { recursive: true });
 
   async function openPage(context) {
@@ -158,6 +157,16 @@ try {
   const aliceCtx = await browser.newContext({ viewport: { width: 1440, height: 950 }, reducedMotion: "reduce" });
   const page = await openPage(aliceCtx);
   current.page = page;
+
+  await step("signed-out app root redirects to the public site and login stays available", async () => {
+    const headers = { host: "app.lirava.in", "x-forwarded-host": "app.lirava.in" };
+    const root = await page.request.get(`${WEB}/`, { headers, maxRedirects: 0 });
+    assert(root.status() === 307, `expected app root to redirect, got ${root.status()}`);
+    const destination = new URL(root.headers().location, WEB);
+    assert(destination.origin === "https://lirava.in" && destination.pathname === "/", `unexpected app root destination: ${root.headers().location}`);
+    const login = await page.request.get(`${WEB}/login`, { headers, maxRedirects: 0 });
+    assert(login.status() === 200, `expected app login to stay available, got ${login.status()}`);
+  });
 
   await step("signed-out visitors are sent to the login page", async () => {
     await page.goto(`${WEB}/matters`, { timeout: 120000 });

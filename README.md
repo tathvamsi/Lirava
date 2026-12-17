@@ -45,7 +45,7 @@ The browser keeps nothing that belongs to a person's work: pins, archives, read 
 
 ## Before you launch
 
-- `/terms` and `/privacy` are **placeholders**. Replace them with documents reviewed by counsel.
+- `/terms` is still a draft requiring counsel review. `/privacy` has a product notice, but deployment-specific processors, transfer details, retention periods, and backup expiry must be documented and the notice reviewed by counsel before broad launch.
 - Decide who may sign up: set `SIGNUP_INVITE_CODES` or `SIGNUP_ALLOWED_DOMAINS` on the backend (it refuses to start in production otherwise).
 - The sign-in limits are held in memory, so they are per backend instance. Run more than one instance and move them to a shared store.
 - This version of Next.js has breaking changes from older releases: read `node_modules/next/dist/docs/` before changing framework-level code (see `AGENTS.md`).

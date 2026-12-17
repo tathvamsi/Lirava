@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import type { CitationCheck, Conversation, DocumentArtifact, DocumentLanguage, Message, ServerEvent, Snapshot } from "./types";
 
 // One client-side store fed by the server's event stream. Components read it with
@@ -448,17 +448,22 @@ export function useStore<T>(selector: (s: State) => T): T {
 
 /** Subscribe a chat only to its own visible messages, keeping the selected array stable on unrelated updates. */
 export function useConversationMessages(conversationId: string | null, vakilId: string) {
-  let previous: Message[] = [];
+  const previous = useRef<Message[]>([]);
   const getSnapshot = useCallback(() => {
-    if (!conversationId) return previous.length ? (previous = []) : previous;
+    if (!conversationId) {
+      if (previous.current.length) previous.current = [];
+      return previous.current;
+    }
     const next = state.messages.filter(
       (message) =>
         (message.conversationId === conversationId || (!message.conversationId && message.vakilId === vakilId)) &&
         !message.channelId &&
         (message.role !== "vakil" || message.title || message.attachments?.length || (message.text.trim() !== "" && message.text.trim() !== "…")),
     );
-    if (next.length !== previous.length || next.some((message, index) => message !== previous[index])) previous = next;
-    return previous;
+    if (next.length !== previous.current.length || next.some((message, index) => message !== previous.current[index])) {
+      previous.current = next;
+    }
+    return previous.current;
   }, [conversationId, vakilId]);
   return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_MESSAGES);
 }

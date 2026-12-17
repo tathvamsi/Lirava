@@ -26,7 +26,13 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!session && pathname === "/") {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host)
+      .split(",")[0]
+      .trim()
+      .toLowerCase()
+      .replace(/:\d+$/, "");
+    const destination = host === "app.lirava.in" ? "https://lirava.in" : new URL("/login", request.url);
+    return NextResponse.redirect(destination);
   }
 
   if (!session && under(pathname, PROTECTED_PAGES)) {
