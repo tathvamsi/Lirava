@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, NotebookPen, ChevronRight, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, NotebookPen, ChevronRight, Download, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
 import { backfillConversationTitles, setConversationFlags, deleteConversation, deleteMatterForever, setMatterArchived, moveConversationToMatter, renameConversation } from "@/app/actions";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { appendConversationPage, deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
@@ -17,6 +17,7 @@ import { parseClarify } from "@/lib/clarify";
 import type { Conversation, Matter, Message } from "@/lib/types";
 import { LiravaLogo } from "@/components/brand/LiravaLogo";
 import { getClientMatters, invalidateClientMatters, subscribeClientMatters } from "@/lib/client-cache";
+import { showPwaInstallBanner, triggerPwaInstall, usePwaInstall } from "@/lib/pwa";
 
 /** One compact row of the account menu, sized like Open WebUI's user menu. */
 const USER_MENU_ROW = "tap-target flex w-full items-center gap-2 rounded-xl px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-40";
@@ -72,6 +73,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
   const [user] = useState<{ name: string; email: string; role: string } | null>(initialUser ?? null);
+  const pwa = usePwaInstall();
   const [matters, setMatters] = useState<Matter[]>([]);
   const [loadingMoreChats, setLoadingMoreChats] = useState(false);
   const conversationOffset = useRef(0);
@@ -838,6 +840,24 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
                     <ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.5} />
                     <span className="truncate">Admin Panel</span>
                   </a>
+                )}
+                {!pwa.installed && (pwa.prompt || pwa.isIos) && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      if (pwa.prompt) {
+                        void triggerPwaInstall();
+                      } else {
+                        showPwaInstallBanner();
+                      }
+                    }}
+                    className={USER_MENU_ROW}
+                  >
+                    <Download className="size-3.5 shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">Install app</span>
+                  </button>
                 )}
                 <button type="button" role="menuitem" onClick={() => openFromMenu("general")} className={USER_MENU_ROW}>
                   <Settings className="size-3.5 shrink-0" strokeWidth={1.5} />

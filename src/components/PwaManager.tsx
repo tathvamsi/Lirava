@@ -1,87 +1,61 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, X } from "lucide-react";
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
+import { Download, Share, X } from "lucide-react";
+import { dismissPwaInstallBanner, initPwaListeners, triggerPwaInstall, usePwaInstall } from "@/lib/pwa";
 
 const DISMISSED_KEY = "lirava_pwa_install_dismissed";
 
 export default function PwaManager() {
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const { prompt, installed, isIos, forceBanner } = usePwaInstall();
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    }
-
-    const isDismissed = () => {
-      try {
-        return localStorage.getItem(DISMISSED_KEY) === "1";
-      } catch {
-        return false;
-      }
-    };
-
-    const onBeforeInstall = (event: Event) => {
-      if (isDismissed()) return;
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    const onInstalled = () => {
-      setInstallPrompt(null);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    initPwaListeners();
   }, []);
 
-  if (!installPrompt || dismissed) return null;
+  if (installed || (dismissed && !forceBanner)) return null;
+  if (!prompt && !isIos) return null;
 
-  const dismiss = () => {
-    setDismissed(true);
+  if (!forceBanner) {
     try {
-      localStorage.setItem(DISMISSED_KEY, "1");
+      if (typeof window !== "undefined" && localStorage.getItem(DISMISSED_KEY) === "1") {
+        return null;
+      }
     } catch {
       // Ignore storage errors in private mode.
     }
-  };
+  }
 
-  const install = async () => {
-    try {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") {
-        setInstallPrompt(null);
-      }
-    } catch {
-      // Ignore cancelled prompt errors.
-    }
+  const dismiss = () => {
+    setDismissed(true);
+    dismissPwaInstallBanner();
   };
 
   return (
     <div className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 text-foreground shadow-elevated backdrop-blur-md sm:left-auto sm:bottom-5 sm:right-5">
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] font-semibold text-foreground">Install Lirava</div>
-        <div className="truncate text-[11.5px] text-foreground/60">Add to your home screen for quick access</div>
+        <div className="text-[13px] font-semibold text-foreground">Install Lirava app</div>
+        {prompt ? (
+          <div className="truncate text-[11.5px] text-foreground/60">Add to your home screen for quick access</div>
+        ) : (
+          <div className="flex items-center gap-1 text-[11.5px] text-foreground/65">
+            <span>Tap</span>
+            <Share className="inline size-3.5 shrink-0 text-brand-readable" />
+            <span>then &ldquo;Add to Home Screen&rdquo;</span>
+          </div>
+        )}
       </div>
-      <button
-        type="button"
-        onClick={() => void install()}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand px-3 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
-      >
-        <Download className="size-3.5" />
-        Install
-      </button>
+      {prompt && (
+        <button
+          type="button"
+          onClick={() => void triggerPwaInstall()}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand px-3 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+        >
+          <Download className="size-3.5" />
+          Install
+        </button>
+      )}
       <button
         type="button"
         onClick={dismiss}
