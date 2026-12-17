@@ -127,8 +127,8 @@ export default function KnowledgeDetail({ id, onBack }: { id: string; /** When g
             </form>
 
             <div className="mt-6 flex items-center gap-3">
-              <h2 className="flex-1 text-[15px] font-medium">
-                Documents <span className="font-mono text-[12px] text-foreground/50">{base.fileCount}</span>
+              <h2 className="flex-1 text-[16px] font-medium">
+                Documents <span className="ml-1 font-sans text-[13px] text-foreground/65">{base.fileCount}</span>
               </h2>
               <input ref={fileInput} type="file" multiple className="hidden" onChange={(e) => { void upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
               <button type="button" disabled={uploading} onClick={() => fileInput.current?.click()} className="btn-primary flex h-9 items-center gap-1.5 px-3 text-[13px] disabled:opacity-60">
@@ -154,12 +154,12 @@ export default function KnowledgeDetail({ id, onBack }: { id: string; /** When g
                       <a href={`/api/files/${encodeURIComponent(f.id)}`} target="_blank" rel="noreferrer" className="block truncate text-[13.5px] hover:underline">
                         {f.name}
                       </a>
-                      <span className={`block text-[12px] ${f.status === "ready" ? "text-foreground/50" : "text-warning"}`} title={f.note ?? undefined}>
+                      <span className={`block text-[13px] ${f.status === "ready" ? "text-foreground/65" : "text-warning"}`} title={f.note ?? undefined}>
                         {STATUS_LABEL[f.status]}
                         {f.status === "ready" && ` · ${f.pages} ${f.unit}${f.pages === 1 ? "" : "s"}`}
                       </span>
                     </span>
-                    <button type="button" onClick={() => void removeFile(f.id)} aria-label={`Remove ${f.name}`} className="btn-quiet size-8 p-0">
+                    <button type="button" onClick={() => void removeFile(f.id)} aria-label={`Remove ${f.name}`} className="btn-quiet tap-target p-0">
                       <Trash2 className="size-3.5" strokeWidth={1.75} />
                     </button>
                   </li>

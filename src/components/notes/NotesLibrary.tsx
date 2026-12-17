@@ -96,7 +96,7 @@ export default function NotesLibrary({ embedded = false, onOpen }: { embedded?: 
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium">{n.title || "Untitled"}</span>
                     {n.preview && <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-foreground/60">{n.preview}</span>}
-                    <span className="mt-2 block font-mono text-[11px] text-foreground/50">{timeAgo(n.updatedAt)}</span>
+                    <span className="mt-2 block text-[12px] text-foreground/65">Updated {timeAgo(n.updatedAt)}</span>
                   </span>
                 </Link>
               </li>

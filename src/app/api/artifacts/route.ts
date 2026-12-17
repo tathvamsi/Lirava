@@ -3,7 +3,10 @@ import { proxyToBackend } from "@/lib/backend-proxy";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const q = new URLSearchParams();
-  if (url.searchParams.get("agentOnly") === "true") q.set("agentOnly", "true");
+  for (const key of ["agentOnly", "limit", "offset", "conversationId", "summaryOnly"]) {
+    const value = url.searchParams.get(key);
+    if (value !== null) q.set(key, value);
+  }
   return proxyToBackend(`/api/artifacts${q.size ? `?${q}` : ""}`, { timeoutMs: 15_000 });
 }
 

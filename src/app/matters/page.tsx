@@ -23,6 +23,13 @@ const statuses: Array<"All" | MatterStatus> = [
   "Archived",
 ];
 
+function formatDate(value: string): string {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
 export default function MattersPage() {
   const [matters, setMatters] = useState<Matter[]>([]);
   const [query, setQuery] = useState("");
@@ -62,6 +69,8 @@ export default function MattersPage() {
 
   const count = (value: MatterStatus) =>
     matters.filter((matter) => matter.status === value).length;
+  const filterCount = (value: (typeof statuses)[number]) =>
+    value === "All" ? matters.filter((matter) => matter.status !== "Archived").length : count(value);
 
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-10 sm:py-14">
@@ -117,9 +126,11 @@ export default function MattersPage() {
               key={item}
               type="button"
               onClick={() => setStatus(item)}
-              className={`rounded-md px-3 py-1.5 text-[12px] transition-colors ${status === item ? "bg-foreground text-card" : "text-foreground/55 hover:text-foreground"}`}
+              aria-pressed={status === item}
+              className={`tap-target inline-flex items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors ${status === item ? "bg-foreground text-card" : "text-foreground/70 hover:bg-highlight hover:text-foreground"}`}
             >
               {item}
+              <span className={`tabular-nums ${status === item ? "opacity-70" : "text-foreground/50"}`}>{filterCount(item)}</span>
             </button>
           ))}
         </div>
@@ -176,20 +187,20 @@ export default function MattersPage() {
                   </p>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] ${matter.status === "Active" ? "bg-emerald-500/10 text-emerald-300" : matter.status === "Closed" || matter.status === "Archived" ? "bg-highlight text-foreground/50" : "bg-amber-500/10 text-amber-300"}`}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] ${matter.status === "Active" ? "bg-emerald-500/10 text-emerald-300" : matter.status === "Closed" || matter.status === "Archived" ? "bg-highlight text-foreground/65" : "bg-amber-500/10 text-amber-300"}`}
                 >
                   {matter.status}
                 </span>
               </div>
-              <p className="mt-4 text-[13px] text-foreground/55">
+              <p className="mt-4 text-[14px] text-foreground/70">
                 {matter.court || "Court not recorded"}
               </p>
-              <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4 text-[12px] text-foreground/50">
+              <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4 text-[13px] text-foreground/70">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays className="size-3.5" />
                   {matter.nextDate
-                    ? `Next date ${matter.nextDate}`
-                    : "No next date"}
+                    ? `Next date ${formatDate(matter.nextDate)}`
+                    : "No next date recorded"}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <MessageSquare className="size-3.5" />

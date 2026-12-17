@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, type KeyboardEvent } from "react";
-import { X } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, X } from "lucide-react";
 import { StackedSections } from "@/components/SettingsKit";
 import { closeSettings, openSettings, useSettingsTab } from "@/lib/settings-modal";
 import { TABS, type TabGroup } from "./registry";
@@ -71,7 +72,7 @@ function Dialog({ tab }: { tab: string }) {
         onKeyDown={trapFocus}
         className="flex h-full w-full max-w-[980px] flex-col overflow-hidden bg-background text-foreground shadow-elevated outline-none animate-page-rise sm:h-[min(740px,92vh)] sm:rounded-2xl sm:border sm:border-border md:flex-row"
       >
-        <nav aria-label="Settings sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border p-2 md:w-[224px] md:flex-col md:overflow-y-auto md:border-r md:border-b-0 md:p-3">
+        <nav aria-label="Settings sections" className="flex shrink-0 gap-1 overflow-x-auto overscroll-contain border-b border-border p-2 md:w-[224px] md:flex-col md:overflow-y-auto md:border-r md:border-b-0 md:p-3">
           <p className="hidden px-2.5 pt-1 pb-2 text-[15px] font-medium md:block">Settings</p>
           {GROUPS.map((g) => (
             <div key={g.id} className="flex gap-1 md:flex-col">
@@ -85,7 +86,7 @@ function Dialog({ tab }: { tab: string }) {
                     type="button"
                     onClick={() => openSettings(t.id)}
                     aria-current={on ? "page" : undefined}
-                    className={`flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] whitespace-nowrap transition-colors ${on ? "bg-highlight font-medium text-foreground" : "text-foreground/65 hover:bg-highlight hover:text-foreground"}`}
+                    className={`tap-target flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] whitespace-nowrap transition-colors ${on ? "bg-highlight font-medium text-foreground" : "text-foreground/75 hover:bg-highlight hover:text-foreground"}`}
                   >
                     <Icon className="size-4 shrink-0" strokeWidth={1.75} />
                     {t.label}
@@ -101,6 +102,9 @@ function Dialog({ tab }: { tab: string }) {
             <h2 id={titleId} className="flex-1 truncate text-[15px] font-medium">
               {active.label}
             </h2>
+            <Link href={`/settings?tab=${active.id}`} onClick={closeSettings} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-foreground/70 hover:text-foreground">
+              Open page <ExternalLink className="size-3.5" aria-hidden />
+            </Link>
             <button type="button" onClick={closeSettings} aria-label="Close settings" className="btn-quiet size-8 p-0">
               <X className="size-4" strokeWidth={1.75} />
             </button>

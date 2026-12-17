@@ -21,6 +21,7 @@ import {
   renameConversationLocally,
   setActiveArtifact,
   setBoardWidthPreference,
+  useConversationMessages,
   useStore,
   watchAnswer,
 } from "@/lib/store";
@@ -54,17 +55,40 @@ import { buildConversationTitle } from "@/lib/conversation-title";
 import type { AnswerFeedback, Attachment, Citation, DocumentArtifact, Vakil, Message } from "@/lib/types";
 
 // ── History loader ───────────────────────────────────────────────────────────
-const historyLoads = new Map<string, Promise<true>>();
+const HISTORY_CACHE_TTL_MS = 30_000;
+const HISTORY_CACHE_MAX = 50;
+const historyLoads = new Map<string, { promise: Promise<true>; expiresAt: number }>();
 function loadHistory(convId: string) {
-  let p = historyLoads.get(convId);
-  if (!p) {
-    p = fetch(`/api/conversations/${convId}`)
-      .then((r) => r.json() as Promise<{ messages: Message[] }>)
-      .then((r) => (mergeMessages(r.messages), true as const))
-      .catch(() => true as const);
-    historyLoads.set(convId, p);
+  const existing = historyLoads.get(convId);
+  if (existing && (existing.expiresAt === 0 || existing.expiresAt > Date.now())) {
+    // Refresh insertion order so recently used chats survive the bounded cache.
+    historyLoads.delete(convId);
+    historyLoads.set(convId, existing);
+    return existing.promise;
   }
-  return p;
+
+  if (existing) historyLoads.delete(convId);
+  const entry = { promise: Promise.resolve(true as const), expiresAt: 0 };
+  entry.promise = fetch(`/api/conversations/${encodeURIComponent(convId)}`, { cache: "no-store" })
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`Conversation history request failed (${response.status})`);
+      const data = (await response.json()) as { messages?: Message[] };
+      mergeMessages(data.messages ?? []);
+      entry.expiresAt = Date.now() + HISTORY_CACHE_TTL_MS;
+      return true as const;
+    })
+    .catch(() => {
+      // Do not cache failures: a later visit can recover after a transient network/API issue.
+      if (historyLoads.get(convId) === entry) historyLoads.delete(convId);
+      return true as const;
+    });
+  historyLoads.set(convId, entry);
+  while (historyLoads.size > HISTORY_CACHE_MAX) {
+    const oldest = historyLoads.keys().next().value;
+    if (!oldest) break;
+    historyLoads.delete(oldest);
+  }
+  return entry.promise;
 }
 /** Whether the server already saved this message (a send can time out after the server received it). */
 async function serverHasMessage(convId: string, messageId: string): Promise<boolean> {
@@ -89,7 +113,6 @@ const COL = "mx-auto w-full max-w-[768px]";
 /** `conversation`: a conversation id, "new" for a fresh chat, or undefined for the vakil's latest chat. */
 export default function Chat({ vakil, conversation, matterId, matterLabel }: { vakil: Vakil; conversation?: string; matterId?: string; matterLabel?: string }) {
   const router = useRouter();
-  const all = useStore((s) => s.messages);
   const conversations = useStore((s) => s.conversations);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
 
@@ -111,20 +134,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
 
   // Belt and braces: never render content-less vakil rows (blank streaming
   // placeholders). The server no longer persists them; this hides stragglers.
-  const messages = useMemo(() => {
-    if (!convId) return [];
-    const filtered = all.filter(
-      (m) =>
-        (m.conversationId === convId ||
-          (!m.conversationId && m.vakilId === vakil.id)) &&
-        !m.channelId &&
-        (m.role !== "vakil" || m.title || m.attachments?.length || (m.text.trim() !== "" && m.text.trim() !== "…")),
-    );
-
-    // Every message has a unique id and the server ignores true retries, so nothing is hidden here:
-    // sending the same sentence twice on purpose shows both.
-    return filtered;
-  }, [all, convId, vakil.id]);
+  const messages = useConversationMessages(convId, vakil.id);
   const storeArtifacts = useStore((s) => s.artifacts);
   const activeId = useStore((s) => s.activeArtifactId);
   // The panel belongs to one chat: an artifact opened in another chat never shows here.
@@ -840,9 +850,9 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
               >
                 <Paperclip className="size-3" strokeWidth={1.75} />
                 <span className="max-w-40 truncate">{u.name}</span>
-                {u.state === "uploading" && <span className="font-mono text-[10px] text-foreground/60">…</span>}
+                {u.state === "uploading" && <span className="font-mono text-[12px] text-foreground/70">Uploading…</span>}
                 {u.state === "done" && u.file?.index && u.file.index.status !== "ready" && (
-                  <span className="text-[10px] text-amber-500">not searchable</span>
+                  <span className="text-[12px] text-amber-300">Not searchable</span>
                 )}
                 <button onClick={() => setUploads((x) => x.filter((y) => y.key !== u.key))} aria-label={`Remove ${u.name}`} className="text-foreground/55 hover:text-foreground">
                   <X className="size-3" strokeWidth={2} />
@@ -870,7 +880,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
 
         <div className="flex items-center gap-1 pb-1">
           <label
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground/50 transition-colors hover:bg-highlight hover:text-foreground"
+            className="tap-target flex shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground/65 transition-colors hover:bg-highlight hover:text-foreground"
             title="Attach files"
           >
             <Plus className="size-[18px]" strokeWidth={1.75} />
@@ -878,7 +888,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
           </label>
 
           {context && (
-            <span className="inline-flex h-7 max-w-[55%] items-center gap-1.5 rounded-md border border-border px-2 text-[12px] text-muted" title={`Answers use this matter: ${context}`}>
+            <span className="inline-flex h-7 max-w-[55%] items-center gap-1.5 rounded-md border border-border px-2 text-[13px] text-foreground/70" title={`Answers use this matter: ${context}`}>
               <Folder className="size-3 shrink-0" strokeWidth={1.75} />
               <span className="truncate">{context}</span>
             </span>
@@ -888,13 +898,13 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
 
           <div className="ml-auto flex items-center gap-1">
             {submitting && onStop ? (
-              <button type="button" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85" onClick={onStop} aria-label="Stop response" title="Stop response">
+              <button type="button" className="tap-target flex shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85" onClick={onStop} aria-label="Stop response" title="Stop response">
                 <Square className="size-3.5 fill-current" strokeWidth={2} />
               </button>
             ) : (
               <button
                 type="button"
-                className="flex size-9 shrink-0 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:cursor-not-allowed disabled:text-foreground/30"
+                className="tap-target flex shrink-0 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-highlight hover:opacity-100 disabled:cursor-not-allowed disabled:text-foreground/30"
                 disabled={submitting || pending || busy || (!text.trim() && !ready.length)}
                 onClick={submit}
                 aria-label="Send"
@@ -906,7 +916,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
           </div>
         </div>
       </div>
-      <p className="mt-2 text-center text-[11px] leading-4 text-foreground/55 sm:text-[12px]">
+      <p className="mt-2 text-center text-[12px] leading-5 text-foreground/65 sm:text-[13px]">
         Enter to send · Shift+Enter for a new line · / for commands · Lirava can make mistakes. Check important info.
       </p>
     </div>
@@ -1098,7 +1108,7 @@ export const MessageRow = memo(function MessageRow({
             </span>
           )}
           {m.text && (
-            <div className="rounded-2xl rounded-br-sm bg-foreground px-4 py-3 text-[15px] leading-[1.55] tracking-default whitespace-pre-wrap text-card">
+            <div className="rounded-2xl rounded-br-sm bg-foreground px-4 py-3 text-base leading-[1.6] tracking-default whitespace-pre-wrap text-card">
               {m.text}
             </div>
           )}

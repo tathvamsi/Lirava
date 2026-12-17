@@ -247,6 +247,7 @@ export type Snapshot = {
   apps: ToolkitState[];
   channels: Channel[];
   conversations: Conversation[];
+  hasMoreConversations?: boolean;
 };
 
 /** A Composio app the user can connect (Gmail, Slack…). */

@@ -31,7 +31,7 @@ export function CitationCheckView({ verdicts }: { verdicts: CiteVerdict[] }) {
 
   return (
     <details className="mt-4 rounded-xl border border-border px-3 py-2" open={needsAttention || undefined} aria-label="Citation check">
-      <summary className="cursor-pointer select-none text-[12px] font-medium text-foreground/80">
+      <summary className="tap-target flex cursor-pointer select-none items-center text-[14px] font-medium text-foreground/90">
         Citation check · {summaryLine(summary)}
       </summary>
       <ul className="mt-2 flex flex-col gap-2.5">
@@ -44,19 +44,19 @@ export function CitationCheckView({ verdicts }: { verdicts: CiteVerdict[] }) {
               <Icon className={`mt-[3px] size-3.5 shrink-0 ${ICON_CLASS[view.tone]}`} strokeWidth={1.75} aria-hidden />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="break-words font-mono text-[12px] text-foreground/90">{v.raw}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] ${LABEL_CLASS[view.tone]}`}>{view.label}</span>
+                  <span className="break-words font-mono text-[13px] text-foreground">{v.raw}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-[12px] ${LABEL_CLASS[view.tone]}`}>{view.label}</span>
                 </div>
                 {/* A plain match needs no sentence of its own: the footnote below says what a match does and does not mean. Only rows that need a look say why. */}
-                {view.tone !== "ok" && <p className="mt-0.5 text-[12px] leading-[1.5] text-foreground/65">{view.meaning}</p>}
-                {v.library_citation && v.status === "partial" && <p className="text-[12px] text-foreground/65">The library lists this citation as {v.library_citation}.</p>}
-                {languages.length > 0 && <p className="text-[12px] text-foreground/65">Also published by the Court in {languages.join(", ")}.</p>}
+                {view.tone !== "ok" && <p className="mt-0.5 text-[13px] leading-[1.55] text-foreground/75">{view.meaning}</p>}
+                {v.library_citation && v.status === "partial" && <p className="text-[13px] text-foreground/75">The library lists this citation as {v.library_citation}.</p>}
+                {languages.length > 0 && <p className="text-[13px] text-foreground/75">Also published by the Court in {languages.join(", ")}.</p>}
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2.5 text-[11px] leading-[1.5] text-muted">{CHECK_FOOTNOTE}</p>
+      <p className="mt-2.5 text-[12px] leading-[1.5] text-foreground/65">{CHECK_FOOTNOTE}</p>
     </details>
   );
 }

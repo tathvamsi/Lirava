@@ -68,9 +68,9 @@ export default function HandoverWizard() {
       </Link>
       <p className="mt-8 text-[13px] font-medium text-brand-readable">New matter</p>
       <h1 className="mt-2 font-serif text-4xl tracking-[-0.04em] text-foreground sm:text-5xl">Start a matter.</h1>
-      <blockquote className="mt-4 border-l-2 border-brand pl-4 font-serif text-[19px] leading-snug text-foreground/80">
-        Upload files, sit back and relax, let Lirava look into the files.
-      </blockquote>
+      <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-foreground/70">
+        Add the case papers. Lirava will read them, prepare a case summary, and ask you to confirm the details before deeper work begins.
+      </p>
 
       <div
         onDragOver={(e) => (e.preventDefault(), setDragging(true))}
@@ -84,7 +84,7 @@ export default function HandoverWizard() {
           Choose files
         </button>
         <input ref={fileInput} type="file" multiple className="sr-only" aria-label="Choose files" onChange={(e) => (void addFiles(Array.from(e.target.files ?? [])), (e.target.value = ""))} />
-        <p className="mt-3 text-[12px] text-foreground/55">FIR, charge sheet, statements, notices, orders. PDF, Word or images.</p>
+        <p className="mt-3 max-w-md text-[13px] leading-relaxed text-foreground/65">Add an FIR, charge sheet, statements, notices, or orders. PDF, Word, and image files are supported. You can remove files before analysis starts.</p>
       </div>
 
       {uploads.length > 0 && (
@@ -111,7 +111,7 @@ export default function HandoverWizard() {
           {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
           {submitting ? "Starting…" : "Analyse the case"}
         </button>
-        <p className="text-[12.5px] text-foreground/55">Lirava finds the parties, court, dates and kind of case, then asks which side we are on.</p>
+        <p className="max-w-md text-[14px] leading-relaxed text-foreground/65">After upload, Lirava identifies the parties, court, dates, and case type for you to review.</p>
       </div>
     </main>
   );

@@ -12,7 +12,7 @@ import {
   ChevronDown,
   Columns2,
 } from "lucide-react";
-import { addArtifactLocally, setActiveArtifact, setBoardWidthPreference, useStore } from "@/lib/store";
+import { addArtifactLocally, mergeArtifactsLocally, setActiveArtifact, setBoardWidthPreference, useStore } from "@/lib/store";
 import { DocumentPreview } from "./DocumentPreview";
 import { DocumentEditor } from "./DocumentEditor";
 import { PlanView } from "./PlanView";
@@ -53,6 +53,20 @@ export function ArtifactBoard({
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  useEffect(() => {
+    if (!conversationId) return;
+    let disposed = false;
+    void fetch(`/api/artifacts?conversationId=${encodeURIComponent(conversationId)}&summaryOnly=true&limit=100`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!disposed && Array.isArray(data?.artifacts)) {
+          mergeArtifactsLocally(data.artifacts);
+        }
+      })
+      .catch(() => undefined);
+    return () => { disposed = true; };
+  }, [conversationId]);
 
   // Fetch active artifact if the snapshot only supplied its lightweight summary.
   useEffect(() => {

@@ -16,12 +16,6 @@ const HIGHLIGHTS = [
   { icon: ShieldCheck, title: "Confidential by design", body: "Your workspace is private to the account and firm that owns it." },
 ];
 
-const ACTIVITY = [
-  { time: "09:42", text: "Acme merger: diligence memo drafted" },
-  { time: "09:31", text: "NDAs: 14 clauses flagged for review" },
-  { time: "09:12", text: "Research: 6 authorities cited" },
-];
-
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const user = await getSessionUser();
   if (user) redirect("/");
@@ -55,18 +49,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </ul>
           </div>
 
-          <div className="relative mt-10">
-            <div className="rounded-xl border border-border bg-black/10 p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-[12px] font-medium text-muted">Recent workspace activity</p>
-                <span className="text-[12px] font-medium text-success">Active</span>
-              </div>
-              <ul className="mt-3 flex flex-col gap-2">
-                {ACTIVITY.map((row) => <li key={row.time} className="flex items-baseline gap-3 font-mono text-[12px]"><span className="shrink-0 text-muted">{row.time}</span><span className="truncate text-foreground/75">{row.text}</span></li>)}
-              </ul>
-            </div>
-            <p className="mt-4 text-[12px] text-muted">Confidential workspace. Access is scoped to your account.</p>
-          </div>
+          <p className="relative mt-10 max-w-sm text-[14px] leading-relaxed text-muted">Confidential workspace. Access is scoped to your account.</p>
         </section>
 
         <section aria-label="Log in" className="relative flex flex-col justify-center bg-card px-5 py-10 sm:px-10 lg:px-16">

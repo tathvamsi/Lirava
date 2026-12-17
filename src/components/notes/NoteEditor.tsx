@@ -109,7 +109,7 @@ export default function NoteEditor({ id, onBack }: { id: string; /** When given 
             <ArrowLeft className="size-3.5" strokeWidth={1.75} />
             Notes
           </Link>
-          <span role="status" className="ml-auto font-mono text-[11px] text-foreground/50">
+          <span role="status" aria-label="Save status" className={`ml-auto text-[13px] ${state === "error" ? "text-destructive" : state === "saved" ? "text-success" : state === "saving" ? "text-foreground/70" : "text-foreground/50"}`}>
             {state === "saving" ? "Saving…" : state === "saved" ? "Saved" : state === "error" ? "Not saved" : ""}
           </span>
         </div>
@@ -127,7 +127,7 @@ export default function NoteEditor({ id, onBack }: { id: string; /** When given 
               maxLength={200}
               onChange={(e) => change({ title: e.target.value })}
               placeholder="Untitled"
-              className="mt-6 w-full border-0 bg-transparent font-serif text-[30px] font-semibold tracking-[-0.03em] outline-none placeholder:text-foreground/30"
+              className="mt-6 w-full border-0 bg-transparent font-serif text-[30px] font-semibold tracking-[-0.03em] outline-none placeholder:text-foreground/40 sm:text-[34px]"
             />
 
             <label className="mt-2 flex items-center gap-2 text-[12.5px] text-foreground/60">
@@ -151,7 +151,7 @@ export default function NoteEditor({ id, onBack }: { id: string; /** When given 
               maxLength={50000}
               onChange={(e) => change({ content: e.target.value })}
               placeholder="Write your note. Markdown works: # heading, **bold**, - list."
-              className="mt-4 min-h-[50vh] w-full flex-1 resize-none rounded-xl border border-border bg-card p-4 text-[15px] leading-[1.65] outline-none placeholder:text-foreground/35 focus:border-brand/60"
+              className="mt-4 min-h-[50vh] w-full flex-1 resize-none rounded-xl border border-border bg-card p-4 text-base leading-[1.7] outline-none placeholder:text-foreground/45 focus:border-brand/60"
             />
 
             {error && (
@@ -172,7 +172,7 @@ export default function NoteEditor({ id, onBack }: { id: string; /** When given 
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirmDelete(true)} className="btn-quiet flex h-8 items-center gap-1.5 px-3 text-[13px] text-foreground/60">
+                <button type="button" onClick={() => setConfirmDelete(true)} className="btn-quiet tap-target flex items-center gap-1.5 px-3 text-[13px] text-foreground/70">
                   <Trash2 className="size-3.5" strokeWidth={1.75} />
                   Delete note
                 </button>

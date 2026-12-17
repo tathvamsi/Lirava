@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { CitationCheck, Conversation, DocumentArtifact, DocumentLanguage, Message, ServerEvent, Snapshot } from "./types";
 
 // One client-side store fed by the server's event stream. Components read it with
@@ -41,6 +41,7 @@ const EMPTY: State = {
   translations: {},
   documentLanguage: null,
 };
+const EMPTY_MESSAGES: Message[] = [];
 
 let state: State = EMPTY;
 const listeners = new Set<() => void>();
@@ -130,6 +131,14 @@ export function updateArtifactLocally(artifact: DocumentArtifact) {
   set({ artifacts: upsert(state.artifacts, artifact) });
 }
 
+export function mergeArtifactsLocally(items: DocumentArtifact[]) {
+  const artifacts = items.reduce((list, item) => {
+    const existing = list.find((artifact) => artifact.id === item.id);
+    return upsert(list, existing?.content && !item.content ? { ...item, content: existing.content } : item);
+  }, state.artifacts);
+  set({ artifacts });
+}
+
 /** Removes an artifact from the list (and closes the panel if it was open), the same as the server's "artifact_deleted" event. */
 export function deleteArtifactLocally(id: string) {
   set({
@@ -169,6 +178,13 @@ export function removeMessageLocally(id: string) {
 
 export function addConversationLocally(conversation: Conversation & { userId?: string }) {
   set({ conversations: upsert(state.conversations, conversation) });
+}
+
+export function appendConversationPage(conversations: Conversation[], hasMore: boolean) {
+  set({
+    conversations: conversations.reduce((list, conversation) => upsert(list, conversation), state.conversations),
+    hasMoreConversations: hasMore,
+  });
 }
 
 // A streamed answer arrives as hundreds of tiny pieces, and applying each one re-renders the whole message list, which froze
@@ -356,12 +372,14 @@ export function watchAnswer(conversationId: string, questionId: string): () => v
     const streamQuiet = Date.now() - lastEventAt > 6000;
     if (streamQuiet && document.visibilityState === "visible") {
       try {
-        const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}`, { cache: "no-store" });
+        const res = await fetch(
+          `/api/conversations/${encodeURIComponent(conversationId)}/messages?after=${encodeURIComponent(questionId)}`,
+          { cache: "no-store" },
+        );
         if (stopped) return;
         if (res.ok) {
           const saved = ((await res.json()) as { messages?: Message[] }).messages ?? [];
-          const at = saved.findIndex((m) => m.id === questionId);
-          const replies = at === -1 ? [] : saved.slice(at + 1).filter((m) => m.role !== "user");
+          const replies = saved.filter((m) => m.role !== "user");
           if (replies.length > 0) {
             flushDeltas();
             let messages = state.messages;
@@ -426,4 +444,21 @@ export function getState(): State {
 /** Select a slice of state. Return existing references (not new arrays) to avoid re-render loops. */
 export function useStore<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state), () => selector(EMPTY));
+}
+
+/** Subscribe a chat only to its own visible messages, keeping the selected array stable on unrelated updates. */
+export function useConversationMessages(conversationId: string | null, vakilId: string) {
+  let previous: Message[] = [];
+  const getSnapshot = useCallback(() => {
+    if (!conversationId) return previous.length ? (previous = []) : previous;
+    const next = state.messages.filter(
+      (message) =>
+        (message.conversationId === conversationId || (!message.conversationId && message.vakilId === vakilId)) &&
+        !message.channelId &&
+        (message.role !== "vakil" || message.title || message.attachments?.length || (message.text.trim() !== "" && message.text.trim() !== "…")),
+    );
+    if (next.length !== previous.length || next.some((message, index) => message !== previous[index])) previous = next;
+    return previous;
+  }, [conversationId, vakilId]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_MESSAGES);
 }

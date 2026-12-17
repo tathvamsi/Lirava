@@ -16,7 +16,7 @@ const TONE_CLASS = {
   plain: "border-border text-foreground/70",
   none: "border-border text-muted",
 } as const;
-const LABEL = "text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-foreground/60";
+const LABEL = "text-[12px] font-semibold uppercase leading-none tracking-[0.06em] text-foreground/70";
 
 export function BottomLine({ children, certainty }: { children: ReactNode; certainty: Certainty | null }) {
   const Icon = certainty ? TONE_ICON[certainty.tone] : null;
@@ -26,15 +26,15 @@ export function BottomLine({ children, certainty }: { children: ReactNode; certa
         <span className={LABEL}>Bottom line</span>
         {certainty && Icon && (
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5" title={CERTAINTY_NOTE}>
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${TONE_CLASS[certainty.tone]}`}>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] ${TONE_CLASS[certainty.tone]}`}>
               <Icon className="size-3" strokeWidth={1.75} aria-hidden />
               {certainty.label}
             </span>
-            <span className="text-[11px] text-muted">{certainty.detail}</span>
+            <span className="text-[12px] text-foreground/70">{certainty.detail}</span>
           </span>
         )}
       </div>
-      <div className="text-[15.5px] font-medium leading-[1.55] text-foreground [&_p]:m-0">{children}</div>
+      <div className="text-base font-medium leading-[1.62] text-foreground [&_p]:m-0">{children}</div>
     </section>
   );
 }
@@ -47,11 +47,11 @@ export function GapsBlock({ children, unconfirmed = [] }: { children?: ReactNode
   return (
     <section aria-label="Gaps" data-answer-block="gaps" className="mt-4 rounded-xl border border-dashed border-border px-3.5 py-2.5">
       <div className={`${LABEL} mb-1.5`}>Gaps</div>
-      {children && <div className="text-[14px] leading-[1.55] text-foreground/80 [&_p]:m-0 [&_p+p]:mt-2">{children}</div>}
+      {children && <div className="text-[15px] leading-[1.6] text-foreground/85 [&_p]:m-0 [&_p+p]:mt-2">{children}</div>}
       {unconfirmed.length > 0 && (
         <div className={children ? "mt-2" : undefined}>
-          <p className="text-[13px] leading-[1.5] text-foreground/70">The library could not confirm:</p>
-          <ul className="mt-0.5 list-disc pl-5 text-[13px] leading-[1.5] text-foreground/80">
+          <p className="text-[14px] leading-[1.55] text-foreground/75">The library could not confirm:</p>
+          <ul className="mt-0.5 list-disc pl-5 text-[14px] leading-[1.55] text-foreground/85">
             {unconfirmed.map((line) => (
               <li key={line} className="break-words">{line}</li>
             ))}
@@ -68,7 +68,7 @@ export function NextMove({ children }: { children: ReactNode }) {
       <ArrowRight className="mt-[-1px] size-4 shrink-0 text-brand-readable" strokeWidth={1.75} aria-hidden />
       <div className="min-w-0">
         <div className={`${LABEL} mb-1`}>Next move</div>
-        <div className="text-[14.5px] leading-[1.55] text-foreground [&_p]:m-0 [&_p+p]:mt-2">{children}</div>
+        <div className="text-[15px] leading-[1.6] text-foreground [&_p]:m-0 [&_p+p]:mt-2">{children}</div>
       </div>
     </section>
   );

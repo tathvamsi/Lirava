@@ -5,6 +5,7 @@ import {
   Archive,
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   FolderKanban,
   MessageSquare,
   Plus,
@@ -39,6 +40,11 @@ import {
 } from "@/lib/store";
 
 type MatterDocument = { id: string; name: string; status: "ready" | "no_text" | "unsupported" | "failed"; pages: number; unit: "page" | "section"; note: string | null };
+
+function formatMatterDate(value: string): string {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
 
 export default function MatterWorkspace({
   params,
@@ -271,13 +277,17 @@ export default function MatterWorkspace({
       </Link>
       <div className="mt-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-serif text-4xl tracking-[-0.04em] text-foreground">
+          <h1 className="font-serif text-3xl tracking-[-0.04em] text-foreground sm:text-4xl">
             {matter.title}
           </h1>
-          <p className="mt-2 text-[14px] text-foreground/55">
+          <p className="mt-2 text-[15px] text-foreground/70">
             {matter.client || "No client recorded"}, {" "}
             {matter.court || "Court not recorded"}
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
+            <span className={`rounded-full px-2.5 py-1 ${matter.status === "Active" ? "bg-emerald-500/10 text-emerald-300" : matter.status === "On hold" ? "bg-amber-500/10 text-amber-300" : "bg-highlight text-foreground/70"}`}>{matter.status}</span>
+            {matter.nextDate && <span className="inline-flex items-center gap-1.5 text-foreground/70"><CalendarDays className="size-3.5" aria-hidden /> Next date: {formatMatterDate(matter.nextDate)}</span>}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {confirmDelete ? (
@@ -318,9 +328,14 @@ export default function MatterWorkspace({
         </p>
       )}
       <MatterNextAction matter={matter} matterId={matterId} documents={documents} events={events} chatHref={chatHref} />
+      <nav aria-label="Matter sections" className="sticky top-0 z-20 -mx-2 mt-5 flex gap-1 overflow-x-auto border-y border-border bg-background/95 px-2 py-2 backdrop-blur sm:mx-0 sm:rounded-lg sm:border-x">
+        {[["matter-overview", "Overview"], ["case-map", "Case map"], ["matter-documents", "Documents"], ["matter-chats", "Chats"]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="tap-target inline-flex shrink-0 items-center rounded-md px-3 text-[13px] text-foreground/70 transition-colors hover:bg-highlight hover:text-foreground">{label}</a>
+        ))}
+      </nav>
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         <div className="min-w-0">
-          <div id="case-file">
+          <div id="case-file" className="scroll-mt-20">
             <CaseFile events={events} chatHref={chatHref} onAnswer={answer} />
           </div>
           <CaseAnalysis onChange={refreshMatter} preparing={justCreated} matterId={matterId} readableDocuments={documents.filter((d) => d.status === "ready").length} />
@@ -329,7 +344,7 @@ export default function MatterWorkspace({
               {actionError}
             </p>
           )}
-          <section id="matter-chats" className="mt-10">
+          <section id="matter-chats" className="mt-10 scroll-mt-20">
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-2xl">Chats in this matter</h2>
           <span className="text-[12px] text-foreground/45">
@@ -416,7 +431,7 @@ export default function MatterWorkspace({
           </div>
         )}
           </section>
-          <section className="mt-12">
+          <section id="matter-documents" className="mt-12 scroll-mt-20">
             <Link href={`/matters/${encodeURIComponent(matter.id)}/documents`} className="surface motion-card flex items-center gap-3 p-4 transition-colors hover:border-brand/40">
               <FileText className="size-5 shrink-0 text-brand-readable" strokeWidth={1.5} />
               <span className="min-w-0 flex-1">
@@ -430,8 +445,9 @@ export default function MatterWorkspace({
           </section>
         </div>
         <aside
+          id="case-map"
           aria-label="Case tree"
-          className="min-w-0 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pr-1"
+          className="min-w-0 scroll-mt-20 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-1"
         >
           <CaseBrain refreshKey={treeKey} matterId={matterId} title={matter.title} />
         </aside>

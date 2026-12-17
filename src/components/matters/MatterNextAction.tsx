@@ -100,16 +100,16 @@ export default function MatterNextAction({
   const Icon = action.Icon;
 
   return (
-    <section aria-labelledby="next-action-heading" className="surface-operational mt-8 p-4 sm:p-5">
+    <section id="matter-overview" aria-labelledby="next-action-heading" className="surface-operational mt-8 scroll-mt-20 p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand-readable">
             <Icon className="size-5" strokeWidth={1.7} />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-brand-readable">{action.eyebrow}</p>
+        <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-brand-readable">{action.eyebrow}</p>
             <h2 id="next-action-heading" className="mt-1 font-serif text-xl tracking-[-0.025em] text-foreground">{action.title}</h2>
-            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-foreground/60">{action.detail}</p>
+        <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-foreground/70">{action.detail}</p>
           </div>
         </div>
         <Link href={action.href} className="btn-secondary inline-flex h-10 shrink-0 items-center justify-center gap-2 px-3 text-[13px]">

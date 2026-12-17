@@ -101,8 +101,8 @@ export default async function SignupPage() {
 
           <div className="relative mx-auto w-full max-w-[420px]">
             <SignupForm />
-            <p className="mt-6 text-center text-[12px] text-muted">
-            Protected by account-scoped sessions and SOC 2 practices
+            <p className="mt-6 text-center text-[13px] text-muted">
+            Your workspace is scoped to your account.
             </p>
           </div>
         </section>

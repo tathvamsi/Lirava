@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { BookOpen, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BookOpen, Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/SettingsKit";
 import { kbRequest, type KnowledgeBase } from "@/lib/knowledge-api";
 import { timeAgo } from "@/lib/status";
@@ -12,6 +12,7 @@ export default function KnowledgeLibrary({ embedded = false, onOpen }: { embedde
   const [bases, setBases] = useState<KnowledgeBase[] | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,6 +30,11 @@ export default function KnowledgeLibrary({ embedded = false, onOpen }: { embedde
       active = false;
     };
   }, []);
+
+  const visibleBases = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return (bases ?? []).filter((base) => !needle || `${base.name} ${base.description}`.toLowerCase().includes(needle));
+  }, [bases, query]);
 
   const create = async () => {
     if (!name.trim() || creating) return;
@@ -91,13 +97,23 @@ export default function KnowledgeLibrary({ embedded = false, onOpen }: { embedde
           </p>
         )}
 
+        {bases?.length ? (
+          <label className="relative mb-4 block max-w-md">
+            <span className="sr-only">Search knowledge collections</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/45" aria-hidden />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search collections" className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-[14px] text-foreground outline-none placeholder:text-foreground/45 focus-visible:ring-2 focus-visible:ring-ring" />
+          </label>
+        ) : null}
+
         {bases === null ? (
           <p className="text-body-sm text-foreground/45">Loading…</p>
         ) : bases.length === 0 ? (
           <p className="text-body-sm text-foreground/55">No knowledge bases yet. Create one above, then add your documents to it.</p>
+        ) : visibleBases.length === 0 ? (
+          <p className="text-body-sm text-foreground/65">No collections match “{query}”.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {bases.map((b) => (
+            {visibleBases.map((b) => (
               <li key={b.id}>
                 <Link
                   href={`/knowledge/${encodeURIComponent(b.id)}`}
@@ -107,7 +123,7 @@ export default function KnowledgeLibrary({ embedded = false, onOpen }: { embedde
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium">{b.name}</span>
                     {b.description && <span className="mt-0.5 block text-[12.5px] text-foreground/60">{b.description}</span>}
-                    <span className="mt-2 block font-mono text-[11px] text-foreground/50">
+                    <span className="mt-2 block text-[12px] text-foreground/65">
                       {b.fileCount} {b.fileCount === 1 ? "file" : "files"} · updated {timeAgo(b.updatedAt)}
                     </span>
                   </span>

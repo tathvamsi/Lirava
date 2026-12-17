@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, NotebookPen, ChevronRight, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
 import { backfillConversationTitles, setConversationFlags, deleteConversation, deleteMatterForever, setMatterArchived, moveConversationToMatter, renameConversation } from "@/app/actions";
 import { LogoutButton } from "@/components/auth/logout-button";
-import { deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
+import { appendConversationPage, deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
 import { openSettings } from "@/lib/settings-modal";
 import { SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, setSidebarCollapsed, setSidebarOpen, setSidebarWidth, toggleSidebar, useSidebarCollapsed, useSidebarOpen, useSidebarWidth } from "@/lib/ui";
 import { timeAgo } from "@/lib/status";
@@ -19,7 +19,7 @@ import { LiravaLogo } from "@/components/brand/LiravaLogo";
 import { getClientMatters, invalidateClientMatters } from "@/lib/client-cache";
 
 /** One compact row of the account menu, sized like Open WebUI's user menu. */
-const USER_MENU_ROW = "flex h-[27px] w-full items-center gap-2 rounded-xl px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-40";
+const USER_MENU_ROW = "tap-target flex w-full items-center gap-2 rounded-xl px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-40";
 /** Where the admin app is hosted. The "Admin Panel" row only appears for administrators when this is set. */
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "";
 
@@ -53,6 +53,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
   const messages = useStore((s) => s.messages);
   const lastRead = useStore((s) => s.lastRead);
   const conversations = useStore((s) => s.conversations);
+  const hasMoreConversations = useStore((s) => s.hasMoreConversations ?? false);
   const loaded = useStore((s) => s.loaded);
   const connected = useStore((s) => s.connected);
   const [searching, setSearching] = useState(false);
@@ -72,6 +73,9 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
   const [profileOpen, setProfileOpen] = useState(false);
   const [user] = useState<{ name: string; email: string; role: string } | null>(initialUser ?? null);
   const [matters, setMatters] = useState<Matter[]>([]);
+  const [loadingMoreChats, setLoadingMoreChats] = useState(false);
+  const conversationOffset = useRef(0);
+  const paginationReady = useRef(false);
   const [expandedMatterIds, setExpandedMatterIds] = useState<string[]>([]);
   const [movingId, setMovingId] = useState<string | null>(null);
   const sidebarWidth = useSidebarWidth();
@@ -91,6 +95,33 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
   const profileRef = useRef<HTMLDivElement | null>(null);
 
   const updateSidebarWidth = (value: number) => setSidebarWidth(value);
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (!paginationReady.current) {
+      conversationOffset.current = conversations.length;
+      paginationReady.current = true;
+    } else if (conversations.length < conversationOffset.current) {
+      conversationOffset.current = conversations.length;
+    }
+  }, [loaded, conversations.length]);
+
+  const loadMoreChats = async () => {
+    if (loadingMoreChats || !hasMoreConversations) return;
+    setLoadingMoreChats(true);
+    try {
+      const response = await fetch(`/api/conversations?limit=50&offset=${conversationOffset.current}`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load older chats.");
+      const data = (await response.json()) as { conversations?: Conversation[]; hasMore?: boolean };
+      const page = data.conversations ?? [];
+      conversationOffset.current += page.length;
+      appendConversationPage(page, data.hasMore === true);
+    } catch {
+      // Keep the button available so the user can retry.
+    } finally {
+      setLoadingMoreChats(false);
+    }
+  };
 
   const resizeFromPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!resizing || collapsed) return;
@@ -545,7 +576,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
 
           <Link
             href={newChatHref}
-              className="mx-2 mb-5 flex h-10 items-center gap-2 rounded-lg bg-highlight px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-highlight md:h-8"
+              className="tap-target mx-2 mb-5 flex items-center gap-2 rounded-lg bg-highlight px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-highlight md:h-8"
           >
             <SquarePen className="size-4" strokeWidth={1.75} />
             New chat
@@ -553,29 +584,41 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
 
           <nav className="mx-2 mb-6 space-y-1">
             <Link
+              href="/"
+              aria-current={pathname === "/" ? "page" : undefined}
+              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname === "/" ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
+            >
+              <LayoutGrid className="size-4" strokeWidth={1.75} />
+              Home
+            </Link>
+            <Link
               href="/matters"
-              className={`flex h-9 items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname === "/matters" ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
+              aria-current={pathname === "/matters" || pathname.startsWith("/matters/") ? "page" : undefined}
+              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname === "/matters" || pathname.startsWith("/matters/") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
             >
               <FolderKanban className="size-4" strokeWidth={1.75} />
-              Cases &amp; Matters
+              Matters
             </Link>
             <Link
               href="/artifacts"
-              className={`flex h-9 items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname === "/artifacts" ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
+              aria-current={pathname === "/artifacts" ? "page" : undefined}
+              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname === "/artifacts" ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
             >
               <Boxes className="size-4" strokeWidth={1.75} />
-              Artifacts
+              Drafts &amp; documents
             </Link>
             <Link
               href="/knowledge"
-              className={`flex h-9 items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname.startsWith("/knowledge") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
+              aria-current={pathname.startsWith("/knowledge") ? "page" : undefined}
+              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname.startsWith("/knowledge") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
             >
               <BookOpen className="size-4" strokeWidth={1.75} />
               Knowledge
             </Link>
             <Link
               href="/notes"
-              className={`flex h-9 items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname.startsWith("/notes") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
+              aria-current={pathname.startsWith("/notes") ? "page" : undefined}
+              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname.startsWith("/notes") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
             >
               <NotebookPen className="size-4" strokeWidth={1.75} />
               Notes
@@ -583,7 +626,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             <button
               type="button"
               onClick={() => openFromMenu("customization")}
-              className="flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-[14px] text-foreground/80 transition-colors hover:bg-highlight hover:text-foreground"
+              className="tap-target flex w-full items-center gap-3 rounded-lg px-2.5 text-left text-[14px] text-foreground/80 transition-colors hover:bg-highlight hover:text-foreground"
             >
               <Blocks className="size-4" strokeWidth={1.75} />
               Customization
@@ -716,6 +759,11 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
                 {showArchived ? "Hide archived" : `Archived (${archivedCount})`}
               </button>
             )}
+            {hasMoreConversations && (
+              <button type="button" onClick={() => void loadMoreChats()} disabled={loadingMoreChats} className="mx-2 mb-2 flex w-[calc(100%-16px)] items-center justify-center rounded-lg px-2.5 py-2 text-[13px] text-foreground/55 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-50">
+                {loadingMoreChats ? "Loading chats…" : "Load older chats"}
+              </button>
+            )}
           </nav>
 
           {movingId && (
@@ -732,7 +780,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
 
           <div ref={profileRef} className="relative shrink-0 border-t border-border p-2">
             {profileOpen && (
-              <div role="menu" aria-label="Account menu" className="absolute right-2 bottom-full left-2 z-50 mb-1 rounded-2xl border border-border bg-background p-1 text-foreground shadow-elevated animate-page-rise">
+              <div role="menu" aria-label="Account menu" className="absolute right-2 bottom-full left-2 z-50 mb-1 max-h-[70dvh] overflow-y-auto rounded-2xl border border-border bg-background p-1 text-foreground shadow-elevated animate-page-rise">
                 <button type="button" role="menuitem" onClick={() => openFromMenu("account")} className={USER_MENU_ROW} title="Account settings">
                   <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-highlight text-[9px] font-semibold">{initials}</span>
                   <span className="min-w-0 flex-1 truncate">{displayName}</span>

@@ -6,9 +6,11 @@ import { ArrowDownToLine, ArrowUpRight, BookOpen, FileText, Files, MessageSquare
 import { z } from "zod";
 import type { DocumentArtifact } from "@/lib/types";
 import { confirmDeleteArtifact, deleteArtifact } from "@/lib/artifacts/deleteArtifact";
+import { useStore } from "@/lib/store";
 import { DocumentPreview } from "./DocumentPreview";
 
 const responseSchema = z.object({
+  hasMore: z.boolean().optional(),
   artifacts: z.array(z.object({
     id: z.string().min(1),
     vakilId: z.string().min(1),
@@ -42,9 +44,13 @@ function excerpt(artifact: DocumentArtifact) {
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export function ArtifactLibrary() {
+  const conversations = useStore((state) => state.conversations);
   const [artifacts, setArtifacts] = useState<DocumentArtifact[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All documents");
   const [sort, setSort] = useState("recent");
@@ -53,17 +59,23 @@ export function ArtifactLibrary() {
   const [downloading, setDownloading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const artifactOffset = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
     let disposed = false;
     async function load() {
       try {
-        const response = await fetch("/api/artifacts?agentOnly=true", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]), cache: "no-store" });
+        artifactOffset.current = 0;
+        const response = await fetch("/api/artifacts?agentOnly=true&limit=25&offset=0", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]), cache: "no-store" });
         if (response.status === 401) throw new Error("Your session has expired. Log in to view your documents.");
         if (!response.ok) throw new Error("We couldn’t load your documents. Please try again.");
         const data = responseSchema.parse(await response.json());
-        if (!disposed) setArtifacts(data.artifacts);
+        if (!disposed) {
+          setArtifacts(data.artifacts);
+          setHasMore(data.hasMore === true);
+          artifactOffset.current = data.artifacts.length;
+        }
       } catch (error) {
         if (!disposed) setError(error instanceof Error && !(error instanceof z.ZodError) ? error.message : "We couldn’t read your documents. Please try again.");
       }
@@ -71,6 +83,24 @@ export function ArtifactLibrary() {
     void load();
     return () => { disposed = true; controller.abort(); };
   }, [attempt]);
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setLoadMoreError("");
+    try {
+      const response = await fetch(`/api/artifacts?agentOnly=true&limit=25&offset=${artifactOffset.current}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw new Error("We couldn’t load more documents.");
+      const data = responseSchema.parse(await response.json());
+      setArtifacts((current) => [...(current ?? []), ...data.artifacts]);
+      artifactOffset.current += data.artifacts.length;
+      setHasMore(data.hasMore === true);
+    } catch (error) {
+      setLoadMoreError(error instanceof Error && !(error instanceof z.ZodError) ? error.message : "We couldn’t load more documents. Please try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -134,8 +164,8 @@ export function ArtifactLibrary() {
         <header className="flex flex-wrap items-start justify-between gap-6">
           <div>
             <p className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-brand-readable"><Files className="size-4" aria-hidden /> Your workspace</p>
-            <h1 id="artifacts-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Artifacts</h1>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-muted">Your research, pleadings, and drafts. Ready to pick up where you left off.</p>
+            <h1 id="artifacts-heading" className="font-serif text-3xl tracking-tight sm:text-4xl">Drafts &amp; documents</h1>
+            <p className="mt-3 max-w-lg text-[15px] leading-6 text-foreground/70">Research, pleadings, and drafts created in your chats. Open a document to review or continue its source conversation.</p>
           </div>
           <Link href="/" className="btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm"><Plus className="size-4" aria-hidden /> Create in chat</Link>
         </header>
@@ -152,7 +182,7 @@ export function ArtifactLibrary() {
         </div>
         <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter documents">
           {filters.map((item) => (
-            <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors ${filter === item ? "bg-highlight text-foreground" : "text-muted hover:bg-card hover:text-foreground"}`}>{item}</button>
+            <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} className={`tap-target rounded-lg px-3 text-[13px] font-medium transition-colors ${filter === item ? "bg-highlight text-foreground" : "text-foreground/70 hover:bg-card hover:text-foreground"}`}>{item}</button>
           ))}
         </div>
 
@@ -179,16 +209,18 @@ export function ArtifactLibrary() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {visible.map((artifact) => {
                 const Icon = artifact.kind === "legal_paper" || artifact.kind === "contract" ? Scale : artifact.kind === "markdown" || artifact.kind === "text" ? BookOpen : FileText;
+                const sourceChat = conversations.find((conversation) => conversation.id === artifact.conversationId);
                 return (
                   <button type="button" key={artifact.id} onClick={() => { setDownloadError(""); setSelected(artifact); }} aria-label={`Open ${artifact.title || "Untitled document"}`} className="group flex min-w-0 flex-col rounded-2xl bg-card p-5 text-left transition-colors hover:bg-highlight">
-                    <div className="flex w-full items-center justify-between gap-3"><span className="grid size-10 place-items-center rounded-xl bg-background text-brand-readable"><Icon className="size-5" strokeWidth={1.5} aria-hidden /></span><span className="text-[11px] text-muted">{category(artifact.kind)}</span></div>
+                    <div className="flex w-full items-center justify-between gap-3"><span className="grid size-10 place-items-center rounded-xl bg-background text-brand-readable"><Icon className="size-5" strokeWidth={1.5} aria-hidden /></span><span className="text-[12px] text-foreground/70">{category(artifact.kind)}</span></div>
                     <h2 className="mt-5 line-clamp-2 text-base font-semibold leading-6">{artifact.title || "Untitled document"}</h2>
-                    <p className="mt-2 line-clamp-3 text-[13px] leading-6 text-muted">{excerpt(artifact) || "Open to view this document."}</p>
-                    <div className="mt-auto flex w-full items-end justify-between gap-3 pt-7 text-[11px] text-muted"><span>Updated {dateFormat.format(artifact.updatedAt)}<span className="mt-1 block">{[artifact.pdfFileId && "PDF", artifact.docxFileId && "Word", artifact.content && "Text"].filter(Boolean).join(" · ") || "Document"}</span></span><ArrowUpRight className="size-4 text-muted transition-colors group-hover:text-brand-readable" aria-hidden /></div>
+                    <p className="mt-2 line-clamp-3 text-[14px] leading-6 text-foreground/70">{excerpt(artifact) || "Open to view this document."}</p>
+                    <div className="mt-auto flex w-full items-end justify-between gap-3 pt-7 text-[12px] text-foreground/65"><span>Updated {dateFormat.format(artifact.updatedAt)}<span className="mt-1 block">From: {sourceChat?.title || "Chat conversation"}</span><span className="mt-1 block">{[artifact.pdfFileId && "PDF", artifact.docxFileId && "Word", artifact.content && "Text"].filter(Boolean).join(" · ") || "Document"}</span></span><ArrowUpRight className="size-4 text-muted transition-colors group-hover:text-brand-readable" aria-hidden /></div>
                   </button>
                 );
               })}
             </div>
+            {hasMore && <div className="mt-6 flex flex-col items-center gap-2">{loadMoreError && <p role="alert" className="text-sm text-brand-readable">{loadMoreError}</p>}<button type="button" onClick={() => void loadMore()} disabled={loadingMore} className="btn-secondary px-4 py-2 text-sm disabled:opacity-50">{loadingMore ? "Loading documents…" : "Load more documents"}</button></div>}
           </>
         )}
       </div>

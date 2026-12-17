@@ -194,23 +194,23 @@ export default function DocumentsManager({
         className={`${compact ? "py-5" : "py-8"} flex flex-col items-center rounded-2xl border border-dashed px-6 text-center transition-colors ${dragging ? "border-brand bg-highlight" : "border-border"}`}
       >
         <Upload className="size-6 text-brand-readable" strokeWidth={1.5} />
-        <p className="mt-3 text-[14px] text-foreground">Drop papers here, or</p>
+        <p className="mt-3 text-[15px] text-foreground">Drop papers here, or</p>
         <button type="button" disabled={!vakil} onClick={() => input.current?.click()} className="btn-primary mt-3 h-10 px-5 text-[13.5px] disabled:opacity-60">
           Choose files
         </button>
         <input ref={input} type="file" multiple hidden onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-        <p className="mt-3 text-[12px] text-foreground/50">PDF, Word, text and images. You can leave; the reading carries on.</p>
+        <p className="mt-3 max-w-md text-[13px] leading-relaxed text-foreground/70">PDF, Word, text, and images. Lirava reads the papers in the background, so you can leave this page.</p>
       </div>
 
       {uploads.length > 0 && (
         <ul className="mt-4 space-y-2">
           {uploads.slice(0, 6).map((u) => (
-            <li key={u.key} className="flex items-center gap-3 rounded-xl border border-border px-3 py-2 text-[13px]">
+            <li key={u.key} className="flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-2 text-[14px]">
               <FileText className="size-4 shrink-0 text-foreground/45" strokeWidth={1.75} />
               <span className="min-w-0 flex-1 truncate">{u.name}</span>
               {u.state === "uploading" && <Loader2 className="size-4 animate-spin text-foreground/55" aria-label="Uploading" />}
               {u.state === "done" && <Check className="size-4 text-success" aria-label="Uploaded" />}
-              {u.state === "error" && <span className="text-[12px] text-red-300">{u.error}</span>}
+              {u.state === "error" && <span className="text-[13px] text-red-300">{u.error}</span>}
               <button type="button" onClick={() => setUploads((c) => c.filter((x) => x.key !== u.key))} className="text-foreground/55 hover:text-foreground" aria-label={`Remove ${u.name} from this list`}>
                 <X className="size-4" />
               </button>
@@ -243,7 +243,7 @@ export default function DocumentsManager({
 
       <div className={`${compact ? "mt-6" : "mt-10"} flex items-center justify-between`}>
         <h2 className={compact ? "text-[14px] font-medium" : "font-serif text-2xl"}>In this case</h2>
-        <span className="text-[12px] text-foreground/45">
+        <span className="text-[13px] text-foreground/65">
           {documents?.length ?? 0} {documents?.length === 1 ? "document" : "documents"} · {treeItems} on the case map
         </span>
       </div>
@@ -255,16 +255,16 @@ export default function DocumentsManager({
           {(documents ?? []).map((d) => {
             const items = itemsFrom(nodes, d.id);
             return (
-              <li key={d.id} className="surface flex items-center gap-3 p-3.5">
+              <li key={d.id} className="surface flex flex-wrap items-center gap-3 p-3.5">
                 <FileText className="size-4 shrink-0 text-foreground/45" strokeWidth={1.75} />
                 <button type="button" onClick={() => openDoc({ id: d.id, name: d.name })} className="min-w-0 flex-1 truncate text-left text-[14px] hover:underline">
                   {d.name}
                 </button>
-                <span className="shrink-0 text-right text-[12px] text-foreground/55" title={d.note ?? undefined}>
+                <span className="w-full text-[13px] text-foreground/70 sm:w-auto sm:text-right" title={d.note ?? undefined}>
                   {d.status === "ready" ? `${d.pages} ${d.unit === "page" ? "pages" : "sections"} · ${items} on the map` : STATUS_LABEL[d.status]}
                 </span>
                 {(d.status === "no_text" || d.status === "failed") && (
-                  <button type="button" onClick={() => void reread(d)} disabled={rereading !== null} className="btn-secondary inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-[12px] disabled:opacity-60">
+                  <button type="button" onClick={() => void reread(d)} disabled={rereading !== null} className="tap-target btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 text-[13px] disabled:opacity-60">
                     {rereading === d.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />} Read again
                   </button>
                 )}
