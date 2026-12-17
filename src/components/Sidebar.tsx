@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArchiveRestore, BookOpen, Blocks, Boxes, CalendarDays, NotebookPen, ChevronRight, Download, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Boxes, CalendarDays, NotebookPen, ChevronRight, Download, Folder,ChevronsUpDown, Ellipsis, FolderKanban, Keyboard, LayoutGrid, LogOut, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, ShieldCheck, SquarePen, Trash2, Upload, X } from "lucide-react";
 import { backfillConversationTitles, setConversationFlags, deleteConversation, deleteMatterForever, setMatterArchived, moveConversationToMatter, renameConversation } from "@/app/actions";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { appendConversationPage, deleteConversationLocally, getState, markRead, renameConversationLocally, updateConversationFlagsLocally, updateConversationMatterLocally, useStore } from "@/lib/store";
@@ -17,7 +17,7 @@ import { parseClarify } from "@/lib/clarify";
 import type { Conversation, Matter, Message } from "@/lib/types";
 import { LiravaLogo } from "@/components/brand/LiravaLogo";
 import { getClientMatters, invalidateClientMatters, subscribeClientMatters } from "@/lib/client-cache";
-import { showPwaInstallBanner, triggerPwaInstall, usePwaInstall } from "@/lib/pwa";
+import { dismissPwaSidebarCard, showPwaInstallBanner, triggerPwaInstall, usePwaInstall } from "@/lib/pwa";
 
 /** One compact row of the account menu, sized like Open WebUI's user menu. */
 const USER_MENU_ROW = "tap-target flex w-full items-center gap-2 rounded-xl px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-highlight hover:text-foreground disabled:opacity-40";
@@ -644,22 +644,6 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
               <BookOpen className="size-4" strokeWidth={1.75} />
               Knowledge
             </Link>
-            <Link
-              href="/notes"
-              aria-current={pathname.startsWith("/notes") ? "page" : undefined}
-              className={`tap-target flex items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors ${pathname.startsWith("/notes") ? "bg-highlight text-foreground" : "text-foreground/80 hover:bg-highlight hover:text-foreground"}`}
-            >
-              <NotebookPen className="size-4" strokeWidth={1.75} />
-              Notes
-            </Link>
-            <button
-              type="button"
-              onClick={() => openFromMenu("customization")}
-              className="tap-target flex w-full items-center gap-3 rounded-lg px-2.5 text-left text-[14px] text-foreground/80 transition-colors hover:bg-highlight hover:text-foreground"
-            >
-              <Blocks className="size-4" strokeWidth={1.75} />
-              Customization
-            </button>
           </nav>
 
           <div className="flex-1 px-2 pb-2">
@@ -811,27 +795,38 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             </div>
           )}
 
-          {!pwa.installed && (
+          {!pwa.installed && !pwa.sidebarDismissed && (
             <div className="shrink-0 px-2 pb-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (pwa.prompt) {
-                    void triggerPwaInstall();
-                  } else {
-                    showPwaInstallBanner();
-                  }
-                }}
-                className="flex w-full items-center gap-2.5 rounded-xl border border-border/80 bg-background/60 px-3 py-2 text-left transition-colors hover:border-brand/40 hover:bg-highlight"
-              >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-readable">
-                  <Download className="size-3.5" strokeWidth={2} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-foreground">Install app</span>
-                  <span className="block truncate text-[11px] text-foreground/55">Add Lirava to your device</span>
-                </span>
-              </button>
+              <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-background/60 pr-1.5 transition-colors hover:border-brand/40">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (pwa.prompt) {
+                      void triggerPwaInstall();
+                    } else {
+                      showPwaInstallBanner();
+                    }
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-highlight"
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-readable">
+                    <Download className="size-3.5" strokeWidth={2} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium text-foreground">Install app</span>
+                    <span className="block truncate text-[11px] text-foreground/55">Add Lirava to your device</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissPwaSidebarCard}
+                  aria-label="Cancel install option"
+                  title="Close"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground/45 transition-colors hover:bg-highlight hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
             </div>
           )}
 

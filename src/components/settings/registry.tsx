@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ComponentType } from "react";
-import { Archive, Bell, Blocks, BookOpen, CalendarClock, Database, Info, Keyboard, Languages, NotebookPen, Plug, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
+import { Archive, Bell, Blocks, BookOpen, CalendarClock, Database, Download, Info, Keyboard, Languages, NotebookPen, Plug, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
 import { DOCUMENT_LANGUAGES } from "@/lib/citationCheck";
+import { showPwaInstallBanner, triggerPwaInstall, usePwaInstall } from "@/lib/pwa";
 import { openSettings } from "@/lib/settings-modal";
 import { setDocumentLanguage, useStore } from "@/lib/store";
 import type { DocumentLanguage } from "@/lib/types";
@@ -26,29 +27,60 @@ const notificationPermission = () => ("Notification" in window ? Notification.pe
 
 function GeneralPanel() {
   const documentLanguage = useStore((s) => s.documentLanguage);
+  const pwa = usePwaInstall();
   return (
-    <Section eyebrow="Documents" title="Language for documents" description="The language petitions, notices, replies and other documents are written in. Leave it on “Ask me each time” and the assistant asks before it starts writing.">
-      <div className="surface flex flex-wrap items-center gap-3 p-4">
-        <Languages className="size-4 shrink-0 text-foreground/50" strokeWidth={1.5} aria-hidden />
-        <label htmlFor="document-language" className="flex-1 text-body-sm">
-          Write documents in
-        </label>
-        <select
-          id="document-language"
-          value={documentLanguage ?? ""}
-          onChange={(e) => setDocumentLanguage(e.target.value ? (e.target.value as DocumentLanguage) : null)}
-          className="h-9 min-w-[10rem] rounded-lg border border-border bg-card px-3 text-[13px]"
-        >
-          <option value="">Ask me each time</option>
-          {DOCUMENT_LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.native === l.name ? l.name : `${l.name} (${l.native})`}
-            </option>
-          ))}
-        </select>
-      </div>
-      <p className="mt-2 text-[12px] text-muted">Case citations and section numbers stay in their checkable form (for example “2023 INSC 1043” or “Section 103 BNS”), whatever the language.</p>
-    </Section>
+    <>
+      <Section eyebrow="Documents" title="Language for documents" description="The language petitions, notices, replies and other documents are written in. Leave it on “Ask me each time” and the assistant asks before it starts writing.">
+        <div className="surface flex flex-wrap items-center gap-3 p-4">
+          <Languages className="size-4 shrink-0 text-foreground/50" strokeWidth={1.5} aria-hidden />
+          <label htmlFor="document-language" className="flex-1 text-body-sm">
+            Write documents in
+          </label>
+          <select
+            id="document-language"
+            value={documentLanguage ?? ""}
+            onChange={(e) => setDocumentLanguage(e.target.value ? (e.target.value as DocumentLanguage) : null)}
+            className="h-9 min-w-[10rem] rounded-lg border border-border bg-card px-3 text-[13px]"
+          >
+            <option value="">Ask me each time</option>
+            {DOCUMENT_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.native === l.name ? l.name : `${l.name} (${l.native})`}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="mt-2 text-[12px] text-muted">Case citations and section numbers stay in their checkable form (for example “2023 INSC 1043” or “Section 103 BNS”), whatever the language.</p>
+      </Section>
+
+      <Section eyebrow="App" title="Install Lirava app" description="Add Lirava to your home screen or desktop for faster, standalone access.">
+        <div className="surface flex flex-wrap items-center gap-3 p-4">
+          <Download className="size-4 shrink-0 text-foreground/50" strokeWidth={1.5} aria-hidden />
+          <span className="min-w-0 flex-1 text-body-sm">
+            {pwa.installed
+              ? "Lirava is already installed on this device."
+              : pwa.isDesktopFirefox
+                ? "Desktop Firefox doesn't support app install. Use Chrome, Edge, or Brave to install."
+                : "Install Lirava as an app on your device."}
+          </span>
+          {!pwa.installed && !pwa.isDesktopFirefox && (
+            <button
+              type="button"
+              onClick={() => {
+                if (pwa.prompt) {
+                  void triggerPwaInstall();
+                } else {
+                  showPwaInstallBanner();
+                }
+              }}
+              className="btn-primary h-9 px-3.5 text-[13px]"
+            >
+              Install app
+            </button>
+          )}
+        </div>
+      </Section>
+    </>
   );
 }
 

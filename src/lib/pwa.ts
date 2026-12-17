@@ -13,6 +13,7 @@ type PwaState = {
   isIos: boolean;
   isDesktopFirefox: boolean;
   forceBanner: boolean;
+  sidebarDismissed: boolean;
 };
 
 const SERVER_SNAPSHOT: PwaState = {
@@ -21,6 +22,7 @@ const SERVER_SNAPSHOT: PwaState = {
   isIos: false,
   isDesktopFirefox: false,
   forceBanner: false,
+  sidebarDismissed: true,
 };
 
 let state: PwaState = {
@@ -29,6 +31,7 @@ let state: PwaState = {
   isIos: false,
   isDesktopFirefox: false,
   forceBanner: false,
+  sidebarDismissed: false,
 };
 
 const listeners = new Set<() => void>();
@@ -52,8 +55,14 @@ export function initPwaListeners() {
   const ua = navigator.userAgent || "";
   const isIos = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
   const isDesktopFirefox = /Firefox\//i.test(ua) && !/Android/i.test(ua);
+  let sidebarDismissed = false;
+  try {
+    sidebarDismissed = localStorage.getItem("lirava_pwa_sidebar_dismissed") === "1";
+  } catch {
+    sidebarDismissed = false;
+  }
 
-  state = { ...state, installed: standalone, isIos, isDesktopFirefox };
+  state = { ...state, installed: standalone, isIos, isDesktopFirefox, sidebarDismissed };
   emit();
 
   window.addEventListener("beforeinstallprompt", (event) => {
@@ -98,6 +107,16 @@ export function dismissPwaInstallBanner() {
     // Ignore storage errors.
   }
   state = { ...state, forceBanner: false };
+  emit();
+}
+
+export function dismissPwaSidebarCard() {
+  try {
+    localStorage.setItem("lirava_pwa_sidebar_dismissed", "1");
+  } catch {
+    // Ignore storage errors.
+  }
+  state = { ...state, sidebarDismissed: true };
   emit();
 }
 
