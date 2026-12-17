@@ -3,6 +3,7 @@ import { DM_Serif_Display, Inter, JetBrains_Mono } from "next/font/google";
 import { getSessionUser } from "@/lib/auth";
 import AppFrame from "@/components/AppFrame";
 import MotionScope from "@/components/MotionScope";
+import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
 // Only Inter is used on every page, so only it is preloaded. The serif is for court-paper documents and the mono
@@ -15,9 +16,18 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["lati
 export const metadata: Metadata = {
   title: "Lirava — AI legal work for Indian litigation teams",
   description: "Lirava researches Indian law, reads case files, and answers with pinpoint citations for legal professionals.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Lirava",
+  },
   icons: {
-    icon: "/favicon.png",
-    apple: "/favicon.png",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icon-192.png",
   },
 };
 
@@ -35,6 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="flex h-dvh overflow-hidden">
         <MotionScope>
           <AppFrame hasUser={Boolean(user)} initialUser={user ?? undefined}>{children}</AppFrame>
+          <PwaManager />
         </MotionScope>
       </body>
     </html>
