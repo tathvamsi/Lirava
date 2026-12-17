@@ -117,10 +117,10 @@ function Header() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 sm:flex">
-          <Link href="/login" className="inline-flex h-10 items-center px-3 text-[13px] font-medium text-muted transition-colors hover:text-foreground">
+          <Link href="https://app.lirava.in/login" className="inline-flex h-10 items-center px-3 text-[13px] font-medium text-muted transition-colors hover:text-foreground">
             Log in
           </Link>
-          <Link href="/login" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-action px-4 text-[13px] font-semibold text-on-dark">
+          <Link href="https://app.lirava.in/login" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-action px-4 text-[13px] font-semibold text-on-dark">
             Open Lirava <ArrowRight className="size-3.5" />
           </Link>
         </div>
@@ -155,7 +155,7 @@ function Header() {
                 </a>
               ))}
               <Link
-                href="/login"
+                href="https://app.lirava.in/login"
                 onClick={() => setOpen(false)}
                 className="mt-2 rounded-lg border border-border px-3 py-2.5 text-center text-[14px] font-semibold text-foreground"
               >
@@ -240,7 +240,7 @@ export default function MarketingSite() {
                   </p>
                   <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
                     <div className="flex flex-wrap gap-3">
-                      <Link href="/login" className="inline-flex h-12 items-center gap-2 rounded-lg bg-action px-6 text-[15px] font-semibold text-on-dark">
+                      <Link href="https://app.lirava.in/login" className="inline-flex h-12 items-center gap-2 rounded-lg bg-action px-6 text-[15px] font-semibold text-on-dark">
                         Open Lirava <ArrowRight className="size-4" />
                       </Link>
                       <a
@@ -398,7 +398,7 @@ export default function MarketingSite() {
               Bring your next matter into Lirava.
             </h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/login" className="inline-flex h-12 items-center gap-2 rounded-lg bg-action px-6 text-[15px] font-semibold text-on-dark">
+              <Link href="https://app.lirava.in/login" className="inline-flex h-12 items-center gap-2 rounded-lg bg-action px-6 text-[15px] font-semibold text-on-dark">
                 Open Lirava <ArrowRight className="size-4" />
               </Link>
               <a

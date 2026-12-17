@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import Home from "@/components/Home";
-import LandingPage from "@/components/landing/LandingPage";
 
 export const metadata: Metadata = {
   title: "Lirava — Counsel, meet your tireless paralegal",
@@ -13,5 +13,5 @@ export default async function Page() {
   if (user) {
     return <Home initialUser={user} />;
   }
-  return <LandingPage hasUser={false} />;
+  redirect("https://lirava.in");
 }

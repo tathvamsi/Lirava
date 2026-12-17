@@ -7,8 +7,8 @@ import { FocusText, Reveal } from "./Reveal";
 import RailSection from "./RailSection";
 
 const cards = [
-  { icon: Monitor, title: "Web workspace", text: "Matters, chats and sources in one place.", action: "Open Lirava", href: "/login", internal: true },
-  { icon: Smartphone, title: "On your phone", text: "The same workspace on a phone screen.", action: "Sign in on your phone", href: "/login", internal: true },
+  { icon: Monitor, title: "Web workspace", text: "Matters, chats and sources in one place.", action: "Open Lirava", href: "https://app.lirava.in/login", internal: false },
+  { icon: Smartphone, title: "On your phone", text: "The same workspace on a phone screen.", action: "Sign in on your phone", href: "https://app.lirava.in/login", internal: false },
   { icon: FileText, title: "Your case files", text: "PDF case files, DOCX drafts and scanned judgments.", action: "See how it works", href: "#how-it-works", internal: false },
   { icon: Mail, title: "Your firm", text: "Talk to us about a shared library and rollout.", action: "Contact us", href: `mailto:${marketing.contactEmail}`, internal: false },
 ] as const;
