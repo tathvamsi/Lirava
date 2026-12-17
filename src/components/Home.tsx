@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -55,6 +55,7 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
   const loaded = useStore((s) => s.loaded);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const firstName = initialUser?.name?.trim().split(/\s+/)[0] ?? "";
   const [matters, setMatters] = useState<Matter[]>([]);
   const [mattersLoaded, setMattersLoaded] = useState(false);
@@ -133,9 +134,9 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="animate-page-rise mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 py-10 sm:px-8 sm:py-14">
-        <header className="mb-7 text-center sm:mb-9">
-          <h1 className="font-serif text-[36px] font-semibold leading-[1.05] tracking-[-0.05em] text-foreground sm:text-[48px]">
+      <div className="animate-page-rise mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:py-14">
+        <header className="mb-6 text-center sm:mb-9">
+          <h1 className="font-serif text-[32px] font-semibold leading-[1.05] tracking-[-0.05em] text-foreground sm:text-[48px]">
             {firstName ? `Welcome back, ${firstName}.` : "Welcome back."}
           </h1>
           <p className="mt-2 text-[14px] text-foreground/60">
@@ -146,6 +147,7 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
         <section aria-label="Ask Lirava" className="mx-auto w-full max-w-[780px]">
           <div className="composer-shell rounded-2xl bg-card px-4 pt-3 pb-2 ring-1 ring-border/70 transition-shadow focus-within:ring-brand/45 sm:px-5">
             <textarea
+              ref={inputRef}
               rows={1}
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -160,7 +162,7 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
             />
             <div className="flex items-center gap-2 pb-1">
               <button
-                className="ml-auto flex size-9 shrink-0 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:cursor-not-allowed disabled:text-foreground/30"
+                className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-highlight disabled:text-foreground/35 md:size-9"
                 disabled={pending || !text.trim()}
                 onClick={submit}
                 aria-label="Send"
@@ -170,13 +172,16 @@ export default function Home({ initialUser }: { initialUser?: { name: string } }
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+          <div className="-mx-4 mt-3 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
             {STARTERS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
-                onClick={() => setText(prompt)}
-                className="rounded-full border border-border/80 bg-card/50 px-3 py-1 text-[12px] text-foreground/65 transition-colors hover:border-brand/40 hover:bg-card hover:text-foreground"
+                onClick={() => {
+                  setText(prompt);
+                  inputRef.current?.focus();
+                }}
+                className="shrink-0 rounded-full border border-border/80 bg-card/50 px-3 py-1.5 text-[12px] text-foreground/65 transition-colors hover:border-brand/40 hover:bg-card hover:text-foreground"
               >
                 {prompt.trim()}
               </button>

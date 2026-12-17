@@ -68,7 +68,7 @@ export default function MobileBar() {
   const pathname = usePathname();
   if (pathname.startsWith("/vakil/")) return null;
   return (
-    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 md:hidden">
+    <div className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-sm md:hidden">
       <MenuButton />
       <Wordmark className="mr-auto" />
       <Link href="/" className="btn-quiet size-11 p-0" aria-label="New chat">

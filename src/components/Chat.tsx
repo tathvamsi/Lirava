@@ -471,7 +471,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
             scroll to the wrong end (clipping the welcome heading), so they
             lay out normally and scroll from the top. */}
         <div
-          className={`soli-chat-scrollbar flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden ${
+          className={`soli-chat-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden ${
             fresh ? "" : "flex-col-reverse"
           }`}
         >
@@ -547,7 +547,7 @@ export default function Chat({ vakil, conversation, matterId, matterLabel }: { v
         </div>
 
         {/* Composer — same max-width column, pinned to bottom */}
-        {!fresh && <div className="w-full min-w-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+        {!fresh && <div className="w-full min-w-0 shrink-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
           {unanswered && !sendError && (
             <div className={`${COL} mb-2`}>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2 text-[13px] text-muted">
@@ -878,7 +878,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
           className="max-h-52 min-h-[44px] w-full resize-none border-0 bg-transparent px-1 py-2 text-[16px] leading-[1.5] tracking-default outline-none [field-sizing:content] placeholder:text-muted"
         />
 
-        <div className="flex items-center gap-1 pb-1">
+        <div className="flex min-w-0 items-center gap-1 pb-1">
           <label
             className="tap-target flex shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground/65 transition-colors hover:bg-highlight hover:text-foreground"
             title="Attach files"
@@ -888,7 +888,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
           </label>
 
           {context && (
-            <span className="inline-flex h-7 max-w-[55%] items-center gap-1.5 rounded-md border border-border px-2 text-[13px] text-foreground/70" title={`Answers use this matter: ${context}`}>
+            <span className="inline-flex h-7 min-w-0 max-w-[40%] items-center gap-1.5 rounded-md border border-border px-2 text-[13px] text-foreground/70 sm:max-w-[55%]" title={`Answers use this matter: ${context}`}>
               <Folder className="size-3 shrink-0" strokeWidth={1.75} />
               <span className="truncate">{context}</span>
             </span>
@@ -896,7 +896,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
 
           {conversationId && <KnowledgePicker scope="conversation" id={conversationId} />}
 
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {submitting && onStop ? (
               <button type="button" className="tap-target flex shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85" onClick={onStop} aria-label="Stop response" title="Stop response">
                 <Square className="size-3.5 fill-current" strokeWidth={2} />
@@ -904,7 +904,7 @@ function Composer({ vakil, onSend, onStop, submitting = false, draft = null, con
             ) : (
               <button
                 type="button"
-                className="tap-target flex shrink-0 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-highlight hover:opacity-100 disabled:cursor-not-allowed disabled:text-foreground/30"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-highlight disabled:text-foreground/35 md:size-9"
                 disabled={submitting || pending || busy || (!text.trim() && !ready.length)}
                 onClick={submit}
                 aria-label="Send"

@@ -462,8 +462,8 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
         <button
           data-conv-trigger={c.id}
           tabIndex={hidden ? -1 : 0}
-          className={`absolute right-2 z-20 flex size-6 items-center justify-center rounded text-foreground/55 hover:bg-card hover:text-foreground ${nested ? "top-1.5" : "top-2"} ${
-            menuOpen ? "flex text-foreground" : "hidden group-hover:flex focus-visible:flex"
+          className={`absolute right-1.5 z-20 flex size-9 items-center justify-center rounded text-foreground/55 hover:bg-card hover:text-foreground md:right-2 md:size-6 ${nested ? "top-1 md:top-1.5" : "top-1 md:top-2"} ${
+            menuOpen ? "flex text-foreground" : "flex md:hidden md:group-hover:flex md:focus-visible:flex"
           }`}
           onClick={(e) => {
             e.preventDefault();
@@ -534,9 +534,10 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             : "md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)] md:opacity-100 md:border-r md:border-border"
         } overflow-hidden w-[280px] max-w-[88vw]`}
       >
-        <div className="flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-y-auto md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
+        <div className="flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
+          <div className="min-h-0 flex-1 overflow-y-auto">
           {/* Header */}
-          <div className="flex h-14 shrink-0 items-center gap-1 px-3">
+          <div className="flex min-h-14 shrink-0 items-center gap-1 px-3 pt-[env(safe-area-inset-top)]">
             <Wordmark className="mr-auto pl-1" />
             <button
               type="button"
@@ -555,6 +556,15 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             >
               <SquarePen className="size-4" strokeWidth={1.75} />
             </Link>
+            <button
+              type="button"
+              className="flex size-10 items-center justify-center rounded-lg text-foreground/60 transition-colors hover:bg-highlight hover:text-foreground md:hidden"
+              onClick={() => setSidebarOpen(false)}
+              title="Close menu"
+              aria-label="Close menu"
+            >
+              <X className="size-4" strokeWidth={1.75} />
+            </button>
             <button
               type="button"
               className="hidden size-8 items-center justify-center text-foreground/60 transition-colors hover:text-foreground md:flex"
@@ -657,17 +667,17 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
                   const hasActiveChat = matterChats.some((chat) => chat.id === activeConv);
                   return <div key={matter.id}>
                     <div className={`group flex items-center rounded-lg transition-colors ${onMatterPage ? "bg-highlight" : "hover:bg-highlight"}`}>
-                      <button type="button" onClick={() => setExpandedMatterIds((current) => expanded ? current.filter((id) => id !== matter.id) : [...current, matter.id])} className="flex size-8 shrink-0 items-center justify-center text-foreground/55 transition-colors hover:text-foreground" aria-label={`${expanded ? "Collapse" : "Expand"} ${matter.title}`} aria-expanded={expanded}>
+                      <button type="button" onClick={() => setExpandedMatterIds((current) => expanded ? current.filter((id) => id !== matter.id) : [...current, matter.id])} className="flex size-10 shrink-0 items-center justify-center text-foreground/55 transition-colors hover:text-foreground md:size-8" aria-label={`${expanded ? "Collapse" : "Expand"} ${matter.title}`} aria-expanded={expanded}>
                         <ChevronRight className={`size-3.5 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`} strokeWidth={2} />
                       </button>
-                      <Link href={`/matters/${encodeURIComponent(matter.id)}`} className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-[13.5px] transition-colors ${onMatterPage || hasActiveChat ? "font-medium text-foreground" : "text-foreground/80 hover:text-foreground"}`} title={matter.title}>
+                      <Link href={`/matters/${encodeURIComponent(matter.id)}`} className={`flex min-w-0 flex-1 items-center gap-2 py-2 pr-1 text-[13.5px] transition-colors md:py-1.5 ${onMatterPage || hasActiveChat ? "font-medium text-foreground" : "text-foreground/80 hover:text-foreground"}`} title={matter.title}>
                         <Folder className={`size-3.5 shrink-0 ${hasActiveChat || onMatterPage ? "text-brand-readable" : "text-foreground/50"}`} strokeWidth={1.75} />
                         <span className="truncate">{matter.title}</span>
                       </Link>
                       <button
                         data-conv-trigger={matter.id}
                         type="button"
-                        className={`mr-1 flex size-6 shrink-0 items-center justify-center rounded text-foreground/55 hover:bg-card hover:text-foreground ${menuOpenId === matter.id ? "text-foreground" : ""}`}
+                        className={`mr-1 flex size-9 shrink-0 items-center justify-center rounded text-foreground/55 hover:bg-card hover:text-foreground md:size-6 ${menuOpenId === matter.id ? "text-foreground" : ""}`}
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -777,6 +787,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             )}
             </nav>
           </div>
+          </div>
 
           {movingId && (
             <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 p-4" onMouseDown={(event) => event.target === event.currentTarget && setMovingId(null)}>
@@ -790,7 +801,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             </div>
           )}
 
-          <div ref={profileRef} className="relative shrink-0 border-t border-border p-2">
+          <div ref={profileRef} className="relative shrink-0 border-t border-border p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
             {profileOpen && (
               <div role="menu" aria-label="Account menu" className="absolute right-2 bottom-full left-2 z-50 mb-1 max-h-[70dvh] overflow-y-auto rounded-2xl border border-border bg-background p-1 text-foreground shadow-elevated animate-page-rise">
                 <button type="button" role="menuitem" onClick={() => openFromMenu("account")} className={USER_MENU_ROW} title="Account settings">

@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getSessionUser();
   return (
     <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable} h-full`}>
-      <body className="flex h-full overflow-hidden">
+      <body className="flex h-dvh overflow-hidden">
         <MotionScope>
           <AppFrame hasUser={Boolean(user)} initialUser={user ?? undefined}>{children}</AppFrame>
         </MotionScope>
