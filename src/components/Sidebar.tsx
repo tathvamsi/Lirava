@@ -534,7 +534,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             : "md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)] md:opacity-100 md:border-r md:border-border"
         } overflow-hidden w-[280px] max-w-[88vw]`}
       >
-        <div className="flex h-full w-full min-w-0 max-w-full shrink-0 flex-col md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
+        <div className="flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-y-auto md:w-[var(--sidebar-width)] md:min-w-[var(--sidebar-width)] md:max-w-[var(--sidebar-width)]">
           {/* Header */}
           <div className="flex h-14 shrink-0 items-center gap-1 px-3">
             <Wordmark className="mr-auto pl-1" />
@@ -567,7 +567,7 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
           </div>
 
           {searching && (
-            <div className="relative mx-3 mb-2 animate-page-rise">
+            <div className="relative mx-3 mb-2 shrink-0 animate-page-rise">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-foreground/35" strokeWidth={1.75} />
               <input
                 autoFocus
@@ -585,13 +585,13 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
 
           <Link
             href={newChatHref}
-              className="tap-target mx-2 mb-5 flex items-center gap-2 rounded-lg bg-highlight px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-highlight md:h-8"
+              className="tap-target mx-2 mb-4 flex shrink-0 items-center gap-2 rounded-lg bg-highlight px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-highlight md:h-8"
           >
             <SquarePen className="size-4" strokeWidth={1.75} />
             New chat
           </Link>
 
-          <nav className="mx-2 mb-6 space-y-1">
+          <nav className="mx-2 mb-4 shrink-0 space-y-1">
             <Link
               href="/"
               aria-current={pathname === "/" ? "page" : undefined}
@@ -639,15 +639,17 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             >
               <Blocks className="size-4" strokeWidth={1.75} />
               Customization
-            </button>          </nav>
+            </button>
+          </nav>
 
-          {!q && matters.some((item) => item.status !== "Archived") && (
-            <section className="mb-5 shrink-0 px-2">
-              <div className="flex items-center justify-between px-2.5 pb-1.5 text-[12px] font-medium text-foreground/60">
-                <span>Matters</span>
-                <Link href="/matters" className="text-[12px] text-foreground/55 transition-colors hover:text-foreground" aria-label="View all matters">View all</Link>
-              </div>
-              <div className="max-h-[38vh] space-y-0.5 overflow-y-auto">
+          <div className="flex-1 px-2 pb-2">
+            {!q && matters.some((item) => item.status !== "Archived") && (
+              <section className="mb-4">
+                <div className="flex items-center justify-between px-2.5 pb-1.5 text-[12px] font-medium text-foreground/60">
+                  <span>Matters</span>
+                  <Link href="/matters" className="text-[12px] text-foreground/55 transition-colors hover:text-foreground" aria-label="View all matters">View all</Link>
+                </div>
+                <div className="space-y-0.5">
                 {matters.filter((item) => item.status !== "Archived").map((matter) => {
                   const expanded = expandedMatterIds.includes(matter.id);
                   const matterChats = conversations.filter((conversation) => conversation.matterId === matter.id).sort((a, b) => b.updatedAt - a.updatedAt);
@@ -719,13 +721,13 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
                     </div>
                   </div>;
                 })}
-              </div>
-            </section>
-          )}
+                </div>
+              </section>
+            )}
 
-          {/* Recent chats */}
-          {q && <div className="eyebrow shrink-0 px-4 pt-2 pb-1.5">Chats matching “{q}”</div>}
-          <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+            {/* Recent chats */}
+            {q && <div className="eyebrow px-2 pt-2 pb-1.5">Chats matching “{q}”</div>}
+            <nav aria-label="Recent chats">
             {!loaded && <div className="px-2 py-2 text-body-sm text-foreground/45">Connecting…</div>}
             {q
               ? recent.map((c) => renderChat(c))
@@ -773,7 +775,8 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
                 {loadingMoreChats ? "Loading chats…" : "Load older chats"}
               </button>
             )}
-          </nav>
+            </nav>
+          </div>
 
           {movingId && (
             <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 p-4" onMouseDown={(event) => event.target === event.currentTarget && setMovingId(null)}>
