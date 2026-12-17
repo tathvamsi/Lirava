@@ -11,6 +11,7 @@ import {
   Clock3,
   FolderKanban,
   Plus,
+  X,
 } from "lucide-react";
 import { updateMatterNextDate } from "@/app/actions";
 import { getClientMatters, invalidateClientMatters, subscribeClientMatters } from "@/lib/client-cache";
@@ -211,6 +212,21 @@ export default function CalendarView() {
     return events;
   }, [events, agendaFilter, today]);
 
+  const removeFromDate = async (matterId: string) => {
+    if (savingDate) return;
+    setSavingDate(true);
+    setSaveError(null);
+    try {
+      const updated = await updateMatterNextDate(matterId, null);
+      setMatters((cur) => cur.map((m) => (m.id === updated.id ? updated : m)));
+      invalidateClientMatters();
+    } catch {
+      setSaveError("Could not remove this matter from the date. Please try again.");
+    } finally {
+      setSavingDate(false);
+    }
+  };
+
   const prevMonth = () => {
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
@@ -241,44 +257,60 @@ export default function CalendarView() {
     const overdue = ev.date < today;
     const isToday = ev.date === today;
     return (
-      <Link
+      <div
         key={ev.id}
-        href={`/matters/${encodeURIComponent(ev.matter.id)}`}
-        className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/50 px-3.5 py-2.5 transition-colors hover:border-brand/40 hover:bg-card"
+        className="flex min-h-14 items-center gap-2 rounded-xl border border-border/70 bg-card/50 pr-2 transition-colors hover:border-brand/40 hover:bg-card"
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ${
-                overdue
-                  ? "bg-destructive/15 text-destructive"
-                  : isToday
-                    ? "bg-brand/20 text-brand-readable"
-                    : "bg-highlight text-foreground/75"
-              }`}
-            >
-              {ev.label}
-            </span>
-            {showDate && (
-              <span className="text-[11.5px] text-foreground/55">
-                {isToday ? "Today" : formatReadableDate(ev.date)}
+        <Link
+          href={`/matters/${encodeURIComponent(ev.matter.id)}`}
+          className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3.5 py-2.5"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ${
+                  overdue
+                    ? "bg-destructive/15 text-destructive"
+                    : isToday
+                      ? "bg-brand/20 text-brand-readable"
+                      : "bg-highlight text-foreground/75"
+                }`}
+              >
+                {ev.label}
               </span>
-            )}
+              {showDate && (
+                <span className="text-[11.5px] text-foreground/55">
+                  {isToday ? "Today" : formatReadableDate(ev.date)}
+                </span>
+              )}
+            </div>
+            <div className="mt-1 truncate text-[14px] font-medium text-foreground">
+              {ev.matter.title}
+            </div>
+            <div className="mt-0.5 truncate text-[12px] text-foreground/55">
+              {[ev.matter.court, ev.matter.client].filter(Boolean).join(" · ") || ev.matter.status}
+            </div>
           </div>
-          <div className="mt-1 truncate text-[14px] font-medium text-foreground">
-            {ev.matter.title}
-          </div>
-          <div className="mt-0.5 truncate text-[12px] text-foreground/55">
-            {[ev.matter.court, ev.matter.client].filter(Boolean).join(" · ") || ev.matter.status}
-          </div>
-        </div>
-        <ArrowRight className="size-4 shrink-0 text-foreground/40" />
-      </Link>
+          <ArrowRight className="size-4 shrink-0 text-foreground/40" />
+        </Link>
+        {ev.kind === "hearing" && (
+          <button
+            type="button"
+            disabled={savingDate}
+            onClick={() => void removeFromDate(ev.matter.id)}
+            title="Remove from this date"
+            aria-label={`Remove ${ev.matter.title} from ${ev.date}`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground/45 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
+          >
+            <X className="size-4" />
+          </button>
+        )}
+      </div>
     );
   };
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:py-10">
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:py-10">
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl tracking-[-0.04em] text-foreground sm:text-4xl">
@@ -354,18 +386,18 @@ export default function CalendarView() {
       {loading ? (
         <p className="py-12 text-center text-[13.5px] text-foreground/50">Loading calendar…</p>
       ) : viewMode === "month" ? (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1.45fr_0.85fr]">
           {/* Month Grid */}
-          <div className="rounded-2xl border border-border/70 bg-card/40 p-3.5 sm:p-5">
+          <div className="rounded-2xl border border-border/80 bg-card/50 p-3 sm:p-5">
             <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-foreground sm:text-[16px]">
+              <h2 className="text-[16px] font-semibold text-foreground sm:text-[18px]">
                 {formatMonthTitle(viewYear, viewMonth)}
               </h2>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={jumpToToday}
-                  className="min-h-8 rounded-lg border border-border px-2.5 text-[12px] font-medium text-foreground/75 hover:bg-highlight hover:text-foreground"
+                  className="min-h-8 rounded-lg border border-border px-2.5 text-[12px] font-medium text-foreground/80 hover:bg-highlight hover:text-foreground"
                 >
                   Today
                 </button>
@@ -388,7 +420,7 @@ export default function CalendarView() {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-foreground/50">
+            <div className="grid grid-cols-7 gap-1.5 text-center text-[11.5px] font-semibold uppercase tracking-wide text-foreground/55">
               {WEEKDAYS.map((day) => (
                 <div key={day} className="py-1.5">
                   {day}
@@ -396,10 +428,10 @@ export default function CalendarView() {
               ))}
             </div>
 
-            <div className="mt-1 grid grid-cols-7 gap-1">
+            <div className="mt-1 grid grid-cols-7 gap-1.5">
               {monthCells.map((cell) => {
                 if (cell.day === null) {
-                  return <div key={cell.key} className="min-h-11 sm:min-h-14" />;
+                  return <div key={cell.key} className="min-h-12 rounded-xl bg-background/15 sm:min-h-22" />;
                 }
                 const dayEvents = eventsByDate.get(cell.key) ?? [];
                 const isSelected = cell.key === selectedDate;
@@ -411,27 +443,73 @@ export default function CalendarView() {
                     key={cell.key}
                     type="button"
                     onClick={() => setSelectedDate(cell.key)}
-                    className={`flex min-h-11 flex-col items-center justify-center rounded-xl border p-1 transition-colors sm:min-h-14 ${
+                    className={`flex min-h-12 flex-col items-center rounded-xl border p-1.5 text-left transition-colors sm:min-h-22 sm:items-stretch ${
                       isSelected
-                        ? "border-brand bg-brand/15 text-foreground"
+                        ? "border-brand bg-brand/10 ring-1 ring-brand/50 text-foreground"
                         : isToday
-                          ? "border-brand/40 bg-highlight/60 text-foreground"
-                          : "border-transparent hover:border-border/70 hover:bg-highlight/50 text-foreground/85"
+                          ? "border-brand/50 bg-highlight/70 text-foreground"
+                          : "border-border/50 bg-background/40 text-foreground/90 hover:border-border hover:bg-highlight/50"
                     }`}
                   >
-                    <span className={`text-[13px] ${isToday || isSelected ? "font-semibold" : ""}`}>
-                      {cell.day}
-                    </span>
+                    <div className="flex w-full items-center justify-center sm:justify-between">
+                      <span
+                        className={`inline-flex size-6 items-center justify-center rounded-full text-[12.5px] ${
+                          isToday
+                            ? "bg-brand font-semibold text-white"
+                            : isSelected
+                              ? "font-semibold text-brand-readable"
+                              : "font-medium"
+                        }`}
+                      >
+                        {cell.day}
+                      </span>
+                      {dayEvents.length > 0 && (
+                        <span
+                          className={`hidden rounded px-1 text-[10px] font-semibold sm:inline-block ${
+                            hasOverdue
+                              ? "bg-destructive/15 text-destructive"
+                              : "bg-brand/15 text-brand-readable"
+                          }`}
+                        >
+                          {dayEvents.length}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Mobile: clear indicator dots */}
                     {dayEvents.length > 0 && (
-                      <div className="mt-1 flex items-center gap-0.5">
+                      <div className="mt-1 flex items-center gap-0.5 sm:hidden">
                         {dayEvents.slice(0, 3).map((ev) => (
                           <span
                             key={ev.id}
                             className={`size-1.5 rounded-full ${
-                              hasOverdue ? "bg-destructive" : "bg-brand"
+                              ev.date < today ? "bg-destructive" : "bg-brand"
                             }`}
                           />
                         ))}
+                      </div>
+                    )}
+
+                    {/* Desktop/tablet: readable matter titles inside the cell */}
+                    {dayEvents.length > 0 && (
+                      <div className="mt-1 hidden w-full space-y-0.5 sm:block">
+                        {dayEvents.slice(0, 2).map((ev) => (
+                          <div
+                            key={ev.id}
+                            className={`truncate rounded px-1 py-0.5 text-[10.5px] leading-tight font-medium ${
+                              ev.date < today
+                                ? "bg-destructive/15 text-destructive"
+                                : "bg-brand/15 text-foreground"
+                            }`}
+                          >
+                            {ev.matter.title}
+                          </div>
+                        ))}
+                        {dayEvents.length > 2 && (
+                          <div className="px-1 text-[10px] text-foreground/55">
+                            +{dayEvents.length - 2} more
+                          </div>
+                        )}
                       </div>
                     )}
                   </button>
