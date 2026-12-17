@@ -11,13 +11,23 @@ type PwaState = {
   prompt: BeforeInstallPromptEvent | null;
   installed: boolean;
   isIos: boolean;
+  isDesktopFirefox: boolean;
   forceBanner: boolean;
+};
+
+const SERVER_SNAPSHOT: PwaState = {
+  prompt: null,
+  installed: true,
+  isIos: false,
+  isDesktopFirefox: false,
+  forceBanner: false,
 };
 
 let state: PwaState = {
   prompt: null,
   installed: false,
   isIos: false,
+  isDesktopFirefox: false,
   forceBanner: false,
 };
 
@@ -41,8 +51,9 @@ export function initPwaListeners() {
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
   const ua = navigator.userAgent || "";
   const isIos = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
+  const isDesktopFirefox = /Firefox\//i.test(ua) && !/Android/i.test(ua);
 
-  state = { ...state, installed: standalone, isIos };
+  state = { ...state, installed: standalone, isIos, isDesktopFirefox };
   emit();
 
   window.addEventListener("beforeinstallprompt", (event) => {
@@ -66,7 +77,7 @@ export function usePwaInstall() {
       };
     },
     () => state,
-    () => state,
+    () => SERVER_SNAPSHOT,
   );
 }
 

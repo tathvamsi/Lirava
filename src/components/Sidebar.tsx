@@ -803,6 +803,30 @@ export default function Sidebar({ initialUser }: { initialUser?: { name: string;
             </div>
           )}
 
+          {!pwa.installed && (
+            <div className="shrink-0 px-2 pb-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (pwa.prompt) {
+                    void triggerPwaInstall();
+                  } else {
+                    showPwaInstallBanner();
+                  }
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl border border-border/80 bg-background/60 px-3 py-2 text-left transition-colors hover:border-brand/40 hover:bg-highlight"
+              >
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-readable">
+                  <Download className="size-3.5" strokeWidth={2} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium text-foreground">Install app</span>
+                  <span className="block truncate text-[11px] text-foreground/55">Add Lirava to your device</span>
+                </span>
+              </button>
+            </div>
+          )}
+
           <div ref={profileRef} className="relative shrink-0 border-t border-border p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
             {profileOpen && (
               <div role="menu" aria-label="Account menu" className="absolute right-2 bottom-full left-2 z-50 mb-1 max-h-[70dvh] overflow-y-auto rounded-2xl border border-border bg-background p-1 text-foreground shadow-elevated animate-page-rise">

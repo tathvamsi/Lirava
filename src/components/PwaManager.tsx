@@ -7,7 +7,7 @@ import { dismissPwaInstallBanner, initPwaListeners, triggerPwaInstall, usePwaIns
 const DISMISSED_KEY = "lirava_pwa_install_dismissed";
 
 export default function PwaManager() {
-  const { prompt, installed, isIos, forceBanner } = usePwaInstall();
+  const { prompt, installed, isIos, isDesktopFirefox, forceBanner } = usePwaInstall();
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export default function PwaManager() {
   }, []);
 
   if (installed || (dismissed && !forceBanner)) return null;
-  if (!prompt && !isIos) return null;
+  if (!forceBanner && !prompt && !isIos) return null;
 
   if (!forceBanner) {
     try {
@@ -38,11 +38,19 @@ export default function PwaManager() {
         <div className="text-[13px] font-semibold text-foreground">Install Lirava app</div>
         {prompt ? (
           <div className="truncate text-[11.5px] text-foreground/60">Add to your home screen for quick access</div>
-        ) : (
+        ) : isIos ? (
           <div className="flex items-center gap-1 text-[11.5px] text-foreground/65">
             <span>Tap</span>
             <Share className="inline size-3.5 shrink-0 text-brand-readable" />
             <span>then &ldquo;Add to Home Screen&rdquo;</span>
+          </div>
+        ) : isDesktopFirefox ? (
+          <div className="text-[11.5px] text-foreground/65">
+            Desktop Firefox doesn&apos;t support app install. Open Lirava in Chrome, Edge, or Brave to install it.
+          </div>
+        ) : (
+          <div className="text-[11.5px] text-foreground/65">
+            Open your browser menu and choose &ldquo;Install Lirava&rdquo; or &ldquo;Add to Home screen&rdquo;.
           </div>
         )}
       </div>
