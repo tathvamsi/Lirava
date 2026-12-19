@@ -158,12 +158,12 @@ try {
   const page = await openPage(aliceCtx);
   current.page = page;
 
-  await step("signed-out app root redirects to the public site and login stays available", async () => {
+  await step("signed-out app root redirects to login on the app host", async () => {
     const headers = { host: "app.lirava.in", "x-forwarded-host": "app.lirava.in" };
     const root = await page.request.get(`${WEB}/`, { headers, maxRedirects: 0 });
     assert(root.status() === 307, `expected app root to redirect, got ${root.status()}`);
     const destination = new URL(root.headers().location, WEB);
-    assert(destination.origin === "https://lirava.in" && destination.pathname === "/", `unexpected app root destination: ${root.headers().location}`);
+    assert(destination.pathname === "/login" && destination.hostname !== "lirava.in", `unexpected app root destination: ${root.headers().location}`);
     const login = await page.request.get(`${WEB}/login`, { headers, maxRedirects: 0 });
     assert(login.status() === 200, `expected app login to stay available, got ${login.status()}`);
   });

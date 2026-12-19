@@ -25,16 +25,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  if (!session && pathname === "/") {
-    const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host)
-      .split(",")[0]
-      .trim()
-      .toLowerCase()
-      .replace(/:\d+$/, "");
-    const destination = host === "app.lirava.in" ? "https://lirava.in" : new URL("/login", request.url);
-    return NextResponse.redirect(destination);
-  }
-
   if (!session && under(pathname, PROTECTED_PAGES)) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname);
