@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/token";
+import { REDIRECT_HINT_COOKIE, setAppRedirectHint } from "@/lib/auth/redirect-hint";
 
 /** Pages that need a signed-in user. */
 const PROTECTED_PAGES = ["/vakil", "/new", "/matters", "/calendar", "/artifacts", "/knowledge", "/notes", "/settings", "/connections"];
 /** API routes that need a signed-in user (each also checks the session itself, with the database). */
 const PROTECTED_API = ["/api/conversations", "/api/vakils", "/api/events", "/api/files", "/api/documents", "/api/preferences", "/api/memories", "/api/knowledge-bases", "/api/notes", "/api/automations", "/api/integrations", "/api/auth/profile", "/api/auth/password", "/api/legal", "/api/artifacts", "/api/agent", "/api/backend"];
 const AUTH_PAGES = ["/login", "/signup"];
-
 const under = (pathname: string, prefixes: string[]) => prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
 /**
@@ -21,25 +21,40 @@ export async function proxy(request: NextRequest) {
   const secret = process.env.SESSION_SECRET ?? "";
   const session = token && secret ? await verifySessionToken(token, secret) : null;
 
+  let response: NextResponse;
+
   if (!session && under(pathname, PROTECTED_API)) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  }
-
-  if (!session && pathname === "/") {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  if (!session && under(pathname, PROTECTED_PAGES)) {
+    response = NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  } else if (!session && pathname === "/") {
+    response = NextResponse.redirect(new URL("/login", request.url));
+  } else if (!session && under(pathname, PROTECTED_PAGES)) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+    response = NextResponse.redirect(url);
+  } else if (session && AUTH_PAGES.includes(pathname)) {
+    response = NextResponse.redirect(new URL("/", request.url));
+  } else {
+    response = NextResponse.next();
   }
 
-  if (session && AUTH_PAGES.includes(pathname)) {
-    return NextResponse.redirect(new URL("/", request.url));
+  // This parent-domain cookie is only a redirect hint. The app's host-only
+  // soli_session cookie remains the sole source of authentication.
+  if (request.nextUrl.hostname === "app.lirava.in") {
+    if (session) {
+      setAppRedirectHint(response, request.url);
+    } else if (request.cookies.has(REDIRECT_HINT_COOKIE)) {
+      response.cookies.set(REDIRECT_HINT_COOKIE, "", {
+        domain: ".lirava.in",
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+    }
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {

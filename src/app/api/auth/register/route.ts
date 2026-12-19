@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth";
 import { BackendError, registerBackend } from "@/lib/backend-client";
 import { env } from "@/env";
+import { setAppRedirectHint } from "@/lib/auth/redirect-hint";
 
 /** Public signup requirements (drives the invite-code field on the form). */
 export async function GET(): Promise<NextResponse> {
@@ -61,7 +62,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       expires: new Date(authRes.expiresAt),
     });
 
-    return NextResponse.json({ user: authRes.user }, { status: 201 });
+    const response = NextResponse.json({ user: authRes.user }, { status: 201 });
+    setAppRedirectHint(response, request.url);
+    return response;
   } catch (err) {
     if (err instanceof BackendError && [400, 403, 409, 429].includes(err.status)) {
       return NextResponse.json({ error: err.message }, { status: err.status });

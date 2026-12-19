@@ -7,6 +7,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
 import { env } from "@/env";
+import { REDIRECT_HINT_COOKIE } from "./redirect-hint";
 import {
   SESSION_COOKIE_NAME,
   signSessionToken,
@@ -148,4 +149,14 @@ export async function destroySession(): Promise<void> {
     } catch {}
   }
   store.delete(SESSION_COOKIE_NAME);
+  if (env.NODE_ENV === "production") {
+    store.set(REDIRECT_HINT_COOKIE, "", {
+      domain: ".lirava.in",
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
+  }
 }

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { loginSchema, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { BackendError, loginBackend } from "@/lib/backend-client";
 import { env } from "@/env";
+import { setAppRedirectHint } from "@/lib/auth/redirect-hint";
 
 export async function POST(request: Request): Promise<NextResponse> {
   let body: { email?: unknown; password?: unknown };
@@ -42,7 +43,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       expires: new Date(authRes.expiresAt),
     });
 
-    return NextResponse.json({ user: authRes.user });
+    const response = NextResponse.json({ user: authRes.user });
+    setAppRedirectHint(response, request.url);
+    return response;
   } catch (err) {
     if (err instanceof BackendError && [400, 401, 403, 429].includes(err.status)) {
       return NextResponse.json({ error: err.message }, { status: err.status });
